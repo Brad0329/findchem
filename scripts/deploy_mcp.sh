@@ -22,15 +22,25 @@ stage="build/mcp"
 
 rm -rf "$stage"
 mkdir -p "$stage"
-dart compile exe scripts/mcp_http_server.dart -o "$stage/server"
+# Linux가 아닌 PC(Windows 등)에서 부르면 Cloud Run용 Linux x64 실행 파일로 교차 컴파일한다(Dart 3.8+, 2026-10-23)
+target_flags=""
+if [ "$(uname -s)" != "Linux" ]; then
+  target_flags="--target-os linux --target-arch x64"
+fi
+# shellcheck disable=SC2086 — 플래그를 낱말로 나눠 넘긴다
+dart compile exe $target_flags scripts/mcp_http_server.dart -o "$stage/server"
 cp assets/data/findchem_data.json "$stage/findchem_data.json"
 cp assets/form6/form6_constants.json "$stage/form6_constants.json"
 cat > "$stage/Dockerfile" <<'EOF'
 # dart 이미지는 /runtime(실행 파일이 쓰는 최소 libc)만 빌려 온다.
 FROM dart:stable AS runtime
+# Windows에서 올리면 실행 파일에 실행 권한이 없어(permission denied, 2026-10-23 실측) 여기서 준다 — scratch에는 chmod가 없다.
+RUN mkdir /app
+COPY server /app/server
+RUN chmod 755 /app/server
 FROM scratch
 COPY --from=runtime /runtime/ /
-COPY server /app/server
+COPY --from=runtime /app/server /app/server
 COPY findchem_data.json /app/findchem_data.json
 COPY form6_constants.json /app/form6_constants.json
 ENV FINDCHEM_DATA=/app/findchem_data.json

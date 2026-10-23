@@ -116,6 +116,10 @@
   **② 상수 범위를 별표 2로 확장 2026-10-20**(CAS 103 → 1,551, 수집 하루, 원문은 압축 묶음). 다음: 배포·실측 → ③ 함량기준 판정·행 정리·서식 파일을 스킬로.
   배포 판 PAC 갱신은 미국 IP에서 받을 수 있을 때
   **배포 2026-10-20**: 리비전 `findchem-mcp-00008-495` Ready(서버 0.7.0-a010, 메모리 256Mi 그대로 기동). 커넥터 실측 통과 2026-10-20(13건 — REQUIREMENTS_AGENT A-010). 다음: ③ 함량기준 판정·행 정리·서식 파일을 스킬로.
+  **재배포 2026-10-23**(비중 5건 보정 반영, 이력 `docs/FORM6_CORRECTIONS.md`): 리비전 `findchem-mcp-00010-mj8`. **이번엔 Windows PC에서** `bash scripts/deploy_mcp.sh`
+  (로컬 gcloud 로그인 사용 — 서비스 계정 키 불필요). 스크립트 수정 2건: ① Linux가 아니면 `--target-os linux` 교차 컴파일 ② Dockerfile에서 chmod
+  (Windows에서 올린 실행 파일은 실행 권한이 없어 첫 시도 `00009-btj`가 `permission denied`로 기동 실패 — 그동안 `00008`이 계속 서빙해 중단 없음).
+  실측: 커넥터 `get_form6_constants` — 1461-25-2 비중 1.05(사람 보정·overriddenFrom 12), 7784-42-1 1.461(확인필요), 환경 변수 `ANTHROPIC_API_KEY` 이어짐(이름만 확인).
   보충 2026-10-20(로컬 세션): 패키지 28 CAS 전수 실측도 통과(found 27ㆍnot_listed 1). 응답 약 99KB — 크기 주의는 REQUIREMENTS_AGENT A-010.
   **③ 함량 판정 규칙은 전문가 답 대기**(질문 6개 2026-10-20 전달 — 원문 요지는 REQUIREMENTS_AGENT A-010 3단계).
   **③ 스펙화 2026-10-20**(결정 F1~F7: MCP 도구 `build_form6_rows` + 스킬 `form6-fill`, 현행 16칸 xlsx, 경계는 접지 않고 사용자 판정으로).
