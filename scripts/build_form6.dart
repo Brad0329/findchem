@@ -20,7 +20,8 @@ const dataPath = 'assets/data/findchem_data.json';
 
 Future<void> main() async {
   final ds = Dataset.fromJson((jsonDecode(File(dataPath).readAsStringSync()) as Map).cast<String, Object?>());
-  final targetCas = form6TargetsOf(ds).cas.toSet();
+  // buildForm6이 만드는 대상과 같아야 한다(별표 2까지) — 별표 3만 보면 별표 2 물질의 보정이 '대상 밖'으로 거부된다
+  final targetCas = form6TargetsOf(ds, includeByeolpyo2: true).cas.toSet();
   final logs = <String>[];
   try {
     final ovFile = File('$dir/overrides.json');

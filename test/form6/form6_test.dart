@@ -410,16 +410,16 @@ void main() {
       });
     });
 
-    test('커밋된 생성물이 지금 원문으로 만든 것과 같다(생성 스크립트를 돌리지 않고 원문만 바꾸면 잡힌다)', () {
-      final onDisk = jsonDecode(File('assets/form6/form6_constants.json').readAsStringSync());
-      final overrides = parseOverrides(File('assets/form6/overrides.json').readAsStringSync(), form6TargetsOf(ds).cas.toSet());
-      if (overrides.isEmpty) {
-        expect(jsonEncode((onDisk as Map)['substances']), jsonEncode(built['substances']));
-      }
+    test('커밋된 생성물이 지금 원문+보정 파일로 만든 것과 같다(생성 스크립트를 돌리지 않고 원문·보정만 바꾸면 잡힌다)', () async {
+      final onDisk = jsonDecode(File('assets/form6/form6_constants.json').readAsStringSync()) as Map;
+      final overrides = parseOverrides(File('assets/form6/overrides.json').readAsStringSync(), form6TargetsOf(ds, includeByeolpyo2: true).cas.toSet());
+      final again = await buildForm6(dataset: ds, rawDir: rawDir, overrides: overrides, exposure: exposure);
+      expect(jsonEncode(onDisk['substances']), jsonEncode(again['substances']));
+      expect(onDisk['overrideCount'], overrides.length);
     });
 
     group('보정 파일 검증(D7)', () {
-      final targets = form6TargetsOf(ds).cas.toSet();
+      final targets = form6TargetsOf(ds, includeByeolpyo2: true).cas.toSet();
       String one(Map<String, Object?> o) => jsonEncode([o]);
       final ok = {'cas': '108-88-3', 'field': 'twa', 'value': 50, 'reason': '고용노동부 고시 확인', 'source': '고용노동부고시 제2020-48호'};
 
@@ -443,6 +443,49 @@ void main() {
         expect((v['value'], v['status'], v['note']), (50, '확정', '고용노동부 고시 확인'));
         expect(((v['overriddenFrom'] as Map)['source'] as Map)['kind'], 'KOSHA MSDS');
         expect(b['overrideCount'], 1);
+      });
+
+      test('status를 주면 그 상태로 덮고(확인필요), 모르는 상태는 실패 + 사유', () async {
+        final b = await buildForm6(dataset: ds, rawDir: rawDir, overrides: parseOverrides(one({...ok, 'status': '확인필요'}), targets));
+        final t = (b['substances'] as List).cast<Map<String, Object?>>().firstWhere((s) => s['cas'] == '108-88-3');
+        expect(f(t, 'twa')['status'], '확인필요');
+        expect(
+          () => parseOverrides(one({...ok, 'status': '아마도'}), targets),
+          throwsA(isA<Form6BuildError>().having((e) => e.details.join(), 'details', contains('상태'))),
+        );
+      });
+    });
+
+    // 2026-10-23 사용자 확인: GESTIS 증기밀도(공기=1)가 비중 칸에 들어와 확정이 된 5건을 개별 보정한다.
+    // 같은 KOSHA 레코드 I26 칸에 진짜 밀도가 있다. 이력(전문가 확인용) = docs/FORM6_CORRECTIONS.md
+    group('보정 이력 — 비중 칸 증기밀도 오입력', () {
+      // CAS → (보정값, 상태, 원래 값)
+      const expected = {
+        '57583-35-4': (1.18, '확정', 19.81),
+        '1461-25-2': (1.05, '확정', 12.0),
+        '84-69-5': (1.0389, '확정', 9.59),
+        '96-09-3': (1.05, '확정', 4.15),
+        '7784-42-1': (1.461, '확인필요', 2.691),
+      };
+      final onDisk = (jsonDecode(File('assets/form6/form6_constants.json').readAsStringSync()) as Map)['substances'] as List;
+
+      for (final e in expected.entries) {
+        test('${e.key}: 비중 ${e.value.$3} → ${e.value.$1} (${e.value.$2}), 원래 값이 남는다', () {
+          final s = onDisk.cast<Map<String, Object?>>().firstWhere((s) => s['cas'] == e.key);
+          final v = f(s, 'specificGravity');
+          expect((v['value'], v['status']), (e.value.$1, e.value.$2));
+          expect((v['source'] as Map)['kind'], '사람 보정');
+          expect((v['overriddenFrom'] as Map)['value'], e.value.$3);
+        });
+      }
+
+      test('보정 파일의 모든 건이 이력 문서에 "### CAS · 칸" 절로 있다(전문가 확인용 기록이 보정과 어긋나지 않는다)', () {
+        final doc = File('docs/FORM6_CORRECTIONS.md').readAsStringSync();
+        final list = (jsonDecode(File('assets/form6/overrides.json').readAsStringSync()) as List).cast<Map>();
+        expect(list.length, greaterThanOrEqualTo(expected.length));
+        for (final o in list) {
+          expect(doc, contains('### ${o['cas']} · ${o['field']}'), reason: '이력 문서에 ${o['cas']}/${o['field']} 절이 없다');
+        }
       });
     });
   });

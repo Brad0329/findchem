@@ -29,10 +29,20 @@ class Form6BuildError implements Exception {
 
 /// 사람 보정 한 건(D7).
 class Form6Override {
-  const Form6Override({required this.cas, required this.field, required this.value, required this.reason, required this.source});
+  const Form6Override({
+    required this.cas,
+    required this.field,
+    required this.value,
+    required this.reason,
+    required this.source,
+    this.status = Form6Status.confirmed,
+  });
 
   final String cas, field, reason, source;
   final Object? value;
+
+  /// 덮은 값의 상태. 기본 확정 — 근거가 약해 전문가 확인이 먼저인 값은 `확인필요`로 둔다.
+  final Form6Status status;
 }
 
 /// 보정 파일 읽기 + 자동 검증(D7). 하나라도 틀리면 전부 사유와 함께 실패한다.
@@ -56,7 +66,13 @@ List<Form6Override> parseOverrides(String text, Set<String> targetCas) {
     if (source.isEmpty) errors.add('[$i] 출처(source) 빈칸');
     if (!o.containsKey('value')) errors.add('[$i] 값(value) 없음');
     if (!seen.add('$cas/$field')) errors.add('[$i] 같은 칸 보정이 두 번 "$cas/$field"');
-    out.add(Form6Override(cas: cas, field: field, value: o['value'], reason: reason, source: source));
+    // 상태는 생략하면 확정. 자료없음으로 덮는 보정은 값이 있는 보정과 모순이라 받지 않는다.
+    final statusText = s('status');
+    final status = statusText.isEmpty
+        ? Form6Status.confirmed
+        : [Form6Status.confirmed, Form6Status.needsReview].where((st) => st.label == statusText).firstOrNull;
+    if (status == null) errors.add('[$i] 모르는 상태 "$statusText" (확정, 확인필요)');
+    out.add(Form6Override(cas: cas, field: field, value: o['value'], reason: reason, source: source, status: status ?? Form6Status.confirmed));
   }
   if (errors.isNotEmpty) throw Form6BuildError('보정 파일 검증 실패 ${errors.length}건', errors);
   return out;
@@ -112,7 +128,7 @@ Future<Map<String, Object?>> buildForm6({
       'unit': null,
       'condition': null,
       'source': {'kind': '사람 보정', 'id': o.source, 'version': null, 'section': null, 'collectedAt': null},
-      'status': Form6Status.confirmed.label,
+      'status': o.status.label,
       'note': o.reason,
       'overriddenFrom': fields[o.field],
     };

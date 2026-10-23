@@ -375,8 +375,8 @@
    "자료없음": 345
   },
   "specificGravity": {
-   "확정": 834,
-   "확인필요": 177,
+   "확정": 833,
+   "확인필요": 178,
    "자료없음": 540
   },
   "lel": {
@@ -415,7 +415,7 @@
    "자료없음": 23
   }
  },
- "overrideCount": 0,
+ "overrideCount": 5,
  "substances": [
   {
    "cas": "50-00-0",
@@ -11297,20 +11297,35 @@
      "note": null
     },
     "specificGravity": {
-     "value": 2.691,
-     "raw": "2.691 |   ※출처 : GESTIS",
+     "value": 1.461,
+     "raw": "",
      "unit": null,
      "condition": null,
      "source": {
-      "kind": "KOSHA MSDS",
-      "id": "001117",
-      "version": "2026-07-14",
-      "section": "09 비중(I28)",
-      "collectedAt": "2026-10-19"
+      "kind": "사람 보정",
+      "id": "KOSHA MSDS 001117 9절 I26(ECHA) 1.461 (㎏/ℓ), 조건 미기재",
+      "version": null,
+      "section": null,
+      "collectedAt": null
      },
-     "status": "확정",
-     "note": "단위 없음 — 항목 이름이 비중",
-     "number": "2.691"
+     "status": "확인필요",
+     "note": "원문 비중 2.691(출처 GESTIS)은 증기밀도(공기=1) 오입력 — 분자량 77.95/28.96≈2.69와 일치. 같은 MSDS의 ECHA 값 1.461 ㎏/ℓ를 채택하되 상온에서 기체인 물질이고 측정 온도·압력 표기가 없어 전문가 확인 전까지 확인필요. 이력: docs/FORM6_CORRECTIONS.md",
+     "overriddenFrom": {
+      "value": 2.691,
+      "raw": "2.691 |   ※출처 : GESTIS",
+      "unit": null,
+      "condition": null,
+      "source": {
+       "kind": "KOSHA MSDS",
+       "id": "001117",
+       "version": "2026-07-14",
+       "section": "09 비중(I28)",
+       "collectedAt": "2026-10-19"
+      },
+      "status": "확정",
+      "note": "단위 없음 — 항목 이름이 비중",
+      "number": "2.691"
+     }
     },
     "lel": {
      "value": 3.9,
@@ -128333,20 +128348,35 @@
      "note": null
     },
     "specificGravity": {
-     "value": 4.15,
-     "raw": "4.15   |   ※출처 : GESTIS",
+     "value": 1.05,
+     "raw": "",
      "unit": null,
      "condition": null,
      "source": {
-      "kind": "KOSHA MSDS",
-      "id": "018310",
-      "version": "2025-08-08",
-      "section": "09 비중(I28)",
-      "collectedAt": "2026-10-20"
+      "kind": "사람 보정",
+      "id": "KOSHA MSDS 018310 9절 I26(밀도, ECHA) 1.05 g/㎤ (25℃)",
+      "version": null,
+      "section": null,
+      "collectedAt": null
      },
      "status": "확정",
-     "note": "단위 없음 — 항목 이름이 비중",
-     "number": "4.15"
+     "note": "원문 비중 4.15(출처 GESTIS)는 증기밀도(공기=1) 오입력 — 분자량 120.15/28.96≈4.15와 일치. 같은 MSDS의 ECHA 밀도 1.05 g/㎤(25℃)를 비중으로 채택. 이력: docs/FORM6_CORRECTIONS.md",
+     "overriddenFrom": {
+      "value": 4.15,
+      "raw": "4.15   |   ※출처 : GESTIS",
+      "unit": null,
+      "condition": null,
+      "source": {
+       "kind": "KOSHA MSDS",
+       "id": "018310",
+       "version": "2025-08-08",
+       "section": "09 비중(I28)",
+       "collectedAt": "2026-10-20"
+      },
+      "status": "확정",
+      "note": "단위 없음 — 항목 이름이 비중",
+      "number": "4.15"
+     }
     },
     "lel": {
      "value": 1.1,
@@ -216593,20 +216623,35 @@
      "note": null
     },
     "specificGravity": {
-     "value": 9.59,
-     "raw": "9.59   |   ※출처 : GESTIS",
+     "value": 1.0389,
+     "raw": "",
      "unit": null,
      "condition": null,
      "source": {
-      "kind": "KOSHA MSDS",
-      "id": "000126",
-      "version": "2025-08-08",
-      "section": "09 비중(I28)",
-      "collectedAt": "2026-10-20"
+      "kind": "사람 보정",
+      "id": "KOSHA MSDS 000126 9절 I26(밀도, ECHA) 1038.9 ㎏/㎥ (20℃)",
+      "version": null,
+      "section": null,
+      "collectedAt": null
      },
      "status": "확정",
-     "note": "단위 없음 — 항목 이름이 비중",
-     "number": "9.59"
+     "note": "원문 비중 9.59(출처 GESTIS)는 증기밀도(공기=1) 오입력 — 분자량 278.35/28.96≈9.61과 일치. 같은 MSDS의 ECHA 밀도 1038.9 ㎏/㎥(20℃)=1.0389 g/㎤를 비중으로 채택. 이력: docs/FORM6_CORRECTIONS.md",
+     "overriddenFrom": {
+      "value": 9.59,
+      "raw": "9.59   |   ※출처 : GESTIS",
+      "unit": null,
+      "condition": null,
+      "source": {
+       "kind": "KOSHA MSDS",
+       "id": "000126",
+       "version": "2025-08-08",
+       "section": "09 비중(I28)",
+       "collectedAt": "2026-10-20"
+      },
+      "status": "확정",
+      "note": "단위 없음 — 항목 이름이 비중",
+      "number": "9.59"
+     }
     },
     "lel": {
      "value": null,
@@ -240320,20 +240365,35 @@
      "note": null
     },
     "specificGravity": {
-     "value": 12.0,
-     "raw": "12   |   ※출처 : GESTIS",
+     "value": 1.05,
+     "raw": "",
      "unit": null,
      "condition": null,
      "source": {
-      "kind": "KOSHA MSDS",
-      "id": "043425",
-      "version": "2025-08-08",
-      "section": "09 비중(I28)",
-      "collectedAt": "2026-10-20"
+      "kind": "사람 보정",
+      "id": "KOSHA MSDS 043425 9절 I26(밀도, ECHA) 1 050 ㎏/㎥ (20℃)",
+      "version": null,
+      "section": null,
+      "collectedAt": null
      },
      "status": "확정",
-     "note": "단위 없음 — 항목 이름이 비중",
-     "number": "12"
+     "note": "원문 비중 12(출처 GESTIS)는 증기밀도(공기=1) 오입력 — 분자량 347.2/28.96≈11.99와 일치. 같은 MSDS의 ECHA 밀도 1 050 ㎏/㎥(20℃)=1.05 g/㎤를 비중으로 채택. 이력: docs/FORM6_CORRECTIONS.md",
+     "overriddenFrom": {
+      "value": 12.0,
+      "raw": "12   |   ※출처 : GESTIS",
+      "unit": null,
+      "condition": null,
+      "source": {
+       "kind": "KOSHA MSDS",
+       "id": "043425",
+       "version": "2025-08-08",
+       "section": "09 비중(I28)",
+       "collectedAt": "2026-10-20"
+      },
+      "status": "확정",
+      "note": "단위 없음 — 항목 이름이 비중",
+      "number": "12"
+     }
     },
     "lel": {
      "value": null,
@@ -249685,20 +249745,35 @@
      "note": null
     },
     "specificGravity": {
-     "value": 19.81,
-     "raw": "19.81   |   ※출처 : GESTIS",
+     "value": 1.18,
+     "raw": "",
      "unit": null,
      "condition": null,
      "source": {
-      "kind": "KOSHA MSDS",
-      "id": "258656",
-      "version": "2025-08-08",
-      "section": "09 비중(I28)",
-      "collectedAt": "2026-10-20"
+      "kind": "사람 보정",
+      "id": "KOSHA MSDS 258656 9절 I26(밀도, ECHA) 1.18 g/㎤ (20℃)",
+      "version": null,
+      "section": null,
+      "collectedAt": null
      },
      "status": "확정",
-     "note": "단위 없음 — 항목 이름이 비중",
-     "number": "19.81"
+     "note": "원문 비중 19.81(출처 GESTIS)은 증기밀도(공기=1) 오입력으로 판단 — 액체 유기주석 화합물의 비중일 수 없다. 같은 MSDS 증기밀도 칸에 ECHA 밀도 1.18 g/㎤(20℃)가 있어 비중으로 채택. 이력: docs/FORM6_CORRECTIONS.md",
+     "overriddenFrom": {
+      "value": 19.81,
+      "raw": "19.81   |   ※출처 : GESTIS",
+      "unit": null,
+      "condition": null,
+      "source": {
+       "kind": "KOSHA MSDS",
+       "id": "258656",
+       "version": "2025-08-08",
+       "section": "09 비중(I28)",
+       "collectedAt": "2026-10-20"
+      },
+      "status": "확정",
+      "note": "단위 없음 — 항목 이름이 비중",
+      "number": "19.81"
+     }
     },
     "lel": {
      "value": null,
