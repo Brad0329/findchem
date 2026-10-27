@@ -170,21 +170,23 @@
   ② 패키지 28행 값을 시드로 적재 — 출처가 사람 손이라 원천이 될 수 없다. 대조용으로만 쓴다
 
 ### 사업장 도면 자산(A-011, 에이전트 트랙) — **변경안, 사용자 확인 대기 2026-10-27**
-- **무엇**: 스킬 `drawing-extract`가 사업장 도면(PFD·P&ID)에서 뽑아 만드는 사업장별 JSON 하나(`drawings_asset_YYYYMMDD.json`).
-  **저장소에 두지 않는다** — 사업장 Drive 폴더(사업장 자료). 저장소에는 형식과 합성 픽스처만. 뒤 단계(A-004·A-005·A-006)가 읽으므로 형식을 여기서 고정한다
+- **무엇**: 스킬 `drawing-extract`가 사업장 도면(PFD·P&ID)에서 뽑아 만드는 사업장별 JSON 하나. **저장소에 두지 않는다** — 사업장 자료.
+  **위치 = `<사업장 폴더>/FindChem/`**, 이름 고정 3개: `drawings_asset.json`(자산, 덮어씀) · `drawings_review.xlsx`(검토표, 덮어씀 — 반영 안 된 판정이 있으면 거부) ·
+  `drawings_overrides.json`(사람 판정, 덮어쓰지 않음). 날짜를 붙이지 않는다(소비자가 읽을 파일이 하나여야 한다, REQUIREMENTS_AGENT A-011 결정 ⑥). 저장소에는 형식과 합성 픽스처만. 뒤 단계(A-004·A-005·A-006)가 읽으므로 형식을 여기서 고정한다
 - **모양(안)**: 머리 = `{schema_version: 1, generated_at, site: {name, source_folder}, counts: {...}}`. 목록 7개 —
   `site.name` = **실제 사업장(회사) 이름 그대로**(가명 아님 — 자산은 사업장 자료라 사업장 폴더에만 있다. 가명은 공개 저장소의 문서·픽스처에서만 쓴다).
-  스킬이 시작할 때 사용자에게 받는다(사용자가 자료를 준 곳을 안다). `source_folder` = 도면을 읽은 폴더 경로 원문 /
-  `drawings[]` = `{id, file, page, sha256, kind: PFD|PID|기타, text_layer: full|partial|none, dwg_no, title, process, company, date, rev}`(제목 칸은 아래 '칸').
+  스킬이 시작할 때 사용자에게 받는다(사용자가 자료를 준 곳을 안다). `source_folder` = 사업장 폴더 경로 원문(기록용 — 연결에는 안 쓴다) /
+  `drawings[]` = `{id, file(사업장 폴더 기준 상대 경로), page, sha256(다시 뽑을 때 바뀐 도면 찾기), kind: PFD|PID|기타, text_layer: full|partial|none, dwg_no, title, process, company, date, rev}`(제목 칸은 아래 '칸').
   `company` = 표제란의 회사명 원문 — 업체 제작도는 제작사·고객사가 함께 적히므로 `site.name`과 달라도 충돌이 아니라 메모로 남긴다 /
   `equipment[]` = `{tag, tag_raw[], expanded_from?, name, type, capa_kind: 부피|질량|동력|유량|없음, capacity_m3, charge_kg: {each, count, total},
   size, material, op_press_mpa, design_press_mpa, op_temp_c, design_temp_c, substance_candidates[], flags[]: 복사 의심|태그 중복|크기 계산 범위 밖…, drawings[]}` /
   `streams[]` = `{drawing, no, phase_operating, phase_a004?, substances[{name, amount}], conc, flow, temp, press, basis: kg/min|kg/batch|…}` /
   `lines[]` = `{drawing, size_raw, size, line_no_raw?}` / `notes[]` = `{drawing, text}` / `conflicts[]` = `{kind, subject, field, values[{raw, source}]}` /
   `unmapped[]` = `{drawing, raw}`(모델이 처리하지 못하고 남은 것)
-- **칸 하나** = `{value, raw, unit, factor?, source: {drawing, page, kind: text|model|human}, status: 확정|확인필요|자료없음, note, overridden_from?}` — A-010의 칸 모양과 같은 뜻.
+- **칸 하나** = `{value, raw, unit, factor?, source: {drawing, page, bbox?, kind: text|model|human}, status: 확정|확인필요|자료없음, note, overridden_from?}` — A-010의 칸 모양과 같은 뜻.
+  `bbox` = 그 글자의 쪽 안 좌표(글자로 읽은 값만 — 검토표의 원문 조각 그림을 자르는 데 쓴다). 도면마다 JSON을 두지 않고 **값 단위로 도면에 연결**한다.
   칸마다 자산 안 위치를 가리키는 **칸 키**(예: `equipment/<tag>/capacity_m3`)가 있다 — 검토표 행과 보정 기록이 이 키로 칸을 찾는다
-- **보정 기록(사람 판정) — 두 번째 파일** `drawings_overrides.json`(같은 사업장 폴더, 자산과 따로): `{schema_version: 1, site: {name}, overrides[]}`,
+- **보정 기록(사람 판정) — 두 번째 파일** `drawings_overrides.json`(같은 `FindChem/` 폴더, 자산과 따로): `{schema_version: 1, site: {name}, overrides[]}`,
   한 건 = `{key, from, to, raw, via: excel|chat, at, superseded_by?}`. **자산은 다시 뽑으면 통째로 바뀌는 산출물이고 보정은 사람이 쌓은 자료라 한 파일에 두지 않는다**
   (CLAUDE.md '사용자 데이터와 빌드 산출물을 같은 파일에 두지 않는다'). `build`가 자산을 만들 때 보정을 얹는다. 지우지 않고 대체된 건은 이력으로 남긴다
 - **버전 규칙**: 필드 추가는 `schema_version` 유지, 이름·뜻이 바뀌면 올린다. 옛 판 자산을 읽어 고치는 마이그레이션은 만들지 않는다(다시 뽑으면 된다 — 원천은 도면)
