@@ -21,6 +21,9 @@
 # 서브에이전트(researcher·qa-tester)의 일회성 스크립트·임시 산출물 — .claude/agents/*.md
 scripts/_tmp/
 
+# 사용자가 준 인수인계 자료(사업장 실명 자료 — 공개 저장소에 올리지 않는다)
+temp/
+
 # Office가 파일을 열어 둔 동안 만드는 잠금 파일
 ~$*
 
