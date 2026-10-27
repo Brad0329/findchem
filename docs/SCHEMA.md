@@ -182,7 +182,11 @@
   `streams[]` = `{drawing, no, phase_operating, phase_a004?, substances[{name, amount}], conc, flow, temp, press, basis: kg/min|kg/batch|…}` /
   `lines[]` = `{drawing, size_raw, size, line_no_raw?}` / `notes[]` = `{drawing, text}` / `conflicts[]` = `{kind, subject, field, values[{raw, source}]}` /
   `unmapped[]` = `{drawing, raw}`(모델이 처리하지 못하고 남은 것)
-- **칸 하나** = `{value, raw, unit, factor?, source: {drawing, page, kind: text|model}, status: 확정|확인필요|자료없음, note}` — A-010의 칸 모양과 같은 뜻
+- **칸 하나** = `{value, raw, unit, factor?, source: {drawing, page, kind: text|model|human}, status: 확정|확인필요|자료없음, note, overridden_from?}` — A-010의 칸 모양과 같은 뜻.
+  칸마다 자산 안 위치를 가리키는 **칸 키**(예: `equipment/<tag>/capacity_m3`)가 있다 — 검토표 행과 보정 기록이 이 키로 칸을 찾는다
+- **보정 기록(사람 판정) — 두 번째 파일** `drawings_overrides.json`(같은 사업장 폴더, 자산과 따로): `{schema_version: 1, site: {name}, overrides[]}`,
+  한 건 = `{key, from, to, raw, via: excel|chat, at, superseded_by?}`. **자산은 다시 뽑으면 통째로 바뀌는 산출물이고 보정은 사람이 쌓은 자료라 한 파일에 두지 않는다**
+  (CLAUDE.md '사용자 데이터와 빌드 산출물을 같은 파일에 두지 않는다'). `build`가 자산을 만들 때 보정을 얹는다. 지우지 않고 대체된 건은 이력으로 남긴다
 - **버전 규칙**: 필드 추가는 `schema_version` 유지, 이름·뜻이 바뀌면 올린다. 옛 판 자산을 읽어 고치는 마이그레이션은 만들지 않는다(다시 뽑으면 된다 — 원천은 도면)
 - **되돌리기**: 앱·웹·번들·서버와 무관한 새 파일이라 영향 범위가 스킬과 그 소비자뿐이다. 형식이 틀렸으면 스킬을 고치고 다시 뽑는다
 - **버린 대안**: ① 도면마다 JSON — 같은 설비가 PFD·P&ID 여러 장에 흩어져 있어 합치고 대조해야 한다 ② 서식 값(별지 1·9)까지 `conflicts`에 — 서식 대조는 A-005 몫(REQUIREMENTS_AGENT A-011 G10)
@@ -190,7 +194,7 @@
 ## 변경 이력 (최신이 위)
 | 날짜 | 변경안 (무엇을, 왜, 영향 범위) | 사용자 확인 | 반영 커밋 |
 |---|---|---|---|
-| 2026-10-27 | **A-011 사업장 도면 자산 JSON 신설**(위 절). 영향 범위: 저장소 밖 새 파일(사업장 Drive), 저장소에는 스킬·합성 픽스처만. 번들·저장본·앱 로딩 경로·서버 변경 없음 | ⏳ 확인 대기 | - |
+| 2026-10-27 | **A-011 사업장 도면 자산 JSON + 보정 기록 파일 신설**(위 절 — 보정 기록은 같은 날 사용자 결정 ⑤로 추가). 영향 범위: 저장소 밖 새 파일 2개(사업장 Drive), 저장소에는 스킬·합성 픽스처만. 번들·저장본·앱 로딩 경로·서버 변경 없음 | ⏳ 확인 대기 | - |
 | 2026-10-20 | **A-010 원문 저장을 원천별 압축 묶음으로** — `raw/kosha/*.xml`·`raw/ghs/*.json`(응답마다 파일 하나) → `raw/kosha.json.gz`·`raw/ghs.json.gz`(요청 이름 → 응답 원문 글자, 키 정렬). 이유: 별표 2 확장(CAS 103 → 약 1,550)으로 파일 약 7,500개·50MB가 된다. 영향 범위: 수집기(쓰기)·생성기(읽기)·테스트, 생성물 형식 무변경. 기존 515개는 옮긴 뒤 생성물이 옮기기 전과 같은 바이트인지 확인하고 지운다. 위험노출수준 원천(`raw/exposure/`)은 파일 그대로(작고, AIHA는 원형 유지). 되돌리기 = 이 커밋 되돌리기 | ✅ (2026-10-20 사용자 "원천별 압축 묶음") | - |
 | 2026-10-19 | **A-010 6호서식 물질 상수 파일 신설**(위 절). 영향 범위: 새 폴더 `assets/form6/`(원문ㆍ생성물ㆍ보정 파일), 기존 번들 형식ㆍ저장본ㆍ앱 로딩 경로 변경 없음, 앱ㆍ웹 번들에 들어가지 않음 | ✅ (2026-10-19) | - |
 | 2026-09-16 | **F-008 판정 설정 `assistModel`·`anthropicKey` 필드 추가**(위 절). 영향 범위: 기존 `findchem_api.json`에 필드 2개, `version` 유지, 마이그레이션 없음, 파일·번들·로딩 경로 변경 없음 | ⏳ 확인 대기 | - |
