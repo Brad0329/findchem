@@ -169,9 +169,25 @@
 - **버린 대안**: ① 인수인계 패키지의 SQLite 설계(`substance`ㆍ`regulation`ㆍ`property`…) — 규제 칸은 번들과 이중 원본이 되고, 읽기 전용 생성물에 DB는 과하다(위 '저장 형식'과 같은 이유)
   ② 패키지 28행 값을 시드로 적재 — 출처가 사람 손이라 원천이 될 수 없다. 대조용으로만 쓴다
 
+### 사업장 도면 자산(A-011, 에이전트 트랙) — **변경안, 사용자 확인 대기 2026-10-27**
+- **무엇**: 스킬 `drawing-extract`가 사업장 도면(PFD·P&ID)에서 뽑아 만드는 사업장별 JSON 하나(`drawings_asset_YYYYMMDD.json`).
+  **저장소에 두지 않는다** — 사업장 Drive 폴더(사업장 자료). 저장소에는 형식과 합성 픽스처만. 뒤 단계(A-004·A-005·A-006)가 읽으므로 형식을 여기서 고정한다
+- **모양(안)**: 머리 = `{schema_version: 1, generated_at, site, counts: {...}}`. 목록 7개 —
+  `drawings[]` = `{id, file, page, sha256, kind: PFD|PID|기타, text_layer: full|partial|none, dwg_no, title, date, rev}`(제목 칸은 아래 '칸') /
+  `equipment[]` = `{tag, tag_raw[], expanded_from?, name, type, capa_kind: 부피|질량|동력|유량|없음, capacity_m3, charge_kg: {each, count, total},
+  size, material, op_press_mpa, design_press_mpa, op_temp_c, design_temp_c, substance_candidates[], flags[]: 복사 의심|태그 중복|크기 계산 범위 밖…, drawings[]}` /
+  `streams[]` = `{drawing, no, phase_operating, phase_a004?, substances[{name, amount}], conc, flow, temp, press, basis: kg/min|kg/batch|…}` /
+  `lines[]` = `{drawing, size_raw, size, line_no_raw?}` / `notes[]` = `{drawing, text}` / `conflicts[]` = `{kind, subject, field, values[{raw, source}]}` /
+  `unmapped[]` = `{drawing, raw}`(모델이 처리하지 못하고 남은 것)
+- **칸 하나** = `{value, raw, unit, factor?, source: {drawing, page, kind: text|model}, status: 확정|확인필요|자료없음, note}` — A-010의 칸 모양과 같은 뜻
+- **버전 규칙**: 필드 추가는 `schema_version` 유지, 이름·뜻이 바뀌면 올린다. 옛 판 자산을 읽어 고치는 마이그레이션은 만들지 않는다(다시 뽑으면 된다 — 원천은 도면)
+- **되돌리기**: 앱·웹·번들·서버와 무관한 새 파일이라 영향 범위가 스킬과 그 소비자뿐이다. 형식이 틀렸으면 스킬을 고치고 다시 뽑는다
+- **버린 대안**: ① 도면마다 JSON — 같은 설비가 PFD·P&ID 여러 장에 흩어져 있어 합치고 대조해야 한다 ② 서식 값(별지 1·9)까지 `conflicts`에 — 서식 대조는 A-005 몫(REQUIREMENTS_AGENT A-011 G10)
+
 ## 변경 이력 (최신이 위)
 | 날짜 | 변경안 (무엇을, 왜, 영향 범위) | 사용자 확인 | 반영 커밋 |
 |---|---|---|---|
+| 2026-10-27 | **A-011 사업장 도면 자산 JSON 신설**(위 절). 영향 범위: 저장소 밖 새 파일(사업장 Drive), 저장소에는 스킬·합성 픽스처만. 번들·저장본·앱 로딩 경로·서버 변경 없음 | ⏳ 확인 대기 | - |
 | 2026-10-20 | **A-010 원문 저장을 원천별 압축 묶음으로** — `raw/kosha/*.xml`·`raw/ghs/*.json`(응답마다 파일 하나) → `raw/kosha.json.gz`·`raw/ghs.json.gz`(요청 이름 → 응답 원문 글자, 키 정렬). 이유: 별표 2 확장(CAS 103 → 약 1,550)으로 파일 약 7,500개·50MB가 된다. 영향 범위: 수집기(쓰기)·생성기(읽기)·테스트, 생성물 형식 무변경. 기존 515개는 옮긴 뒤 생성물이 옮기기 전과 같은 바이트인지 확인하고 지운다. 위험노출수준 원천(`raw/exposure/`)은 파일 그대로(작고, AIHA는 원형 유지). 되돌리기 = 이 커밋 되돌리기 | ✅ (2026-10-20 사용자 "원천별 압축 묶음") | - |
 | 2026-10-19 | **A-010 6호서식 물질 상수 파일 신설**(위 절). 영향 범위: 새 폴더 `assets/form6/`(원문ㆍ생성물ㆍ보정 파일), 기존 번들 형식ㆍ저장본ㆍ앱 로딩 경로 변경 없음, 앱ㆍ웹 번들에 들어가지 않음 | ✅ (2026-10-19) | - |
 | 2026-09-16 | **F-008 판정 설정 `assistModel`·`anthropicKey` 필드 추가**(위 절). 영향 범위: 기존 `findchem_api.json`에 필드 2개, `version` 유지, 마이그레이션 없음, 파일·번들·로딩 경로 변경 없음 | ⏳ 확인 대기 | - |
