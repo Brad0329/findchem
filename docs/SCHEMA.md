@@ -172,8 +172,11 @@
 ### 사업장 도면 자산(A-011, 에이전트 트랙) — **변경안, 사용자 확인 대기 2026-10-27**
 - **무엇**: 스킬 `drawing-extract`가 사업장 도면(PFD·P&ID)에서 뽑아 만드는 사업장별 JSON 하나(`drawings_asset_YYYYMMDD.json`).
   **저장소에 두지 않는다** — 사업장 Drive 폴더(사업장 자료). 저장소에는 형식과 합성 픽스처만. 뒤 단계(A-004·A-005·A-006)가 읽으므로 형식을 여기서 고정한다
-- **모양(안)**: 머리 = `{schema_version: 1, generated_at, site, counts: {...}}`. 목록 7개 —
-  `drawings[]` = `{id, file, page, sha256, kind: PFD|PID|기타, text_layer: full|partial|none, dwg_no, title, date, rev}`(제목 칸은 아래 '칸') /
+- **모양(안)**: 머리 = `{schema_version: 1, generated_at, site: {name, source_folder}, counts: {...}}`. 목록 7개 —
+  `site.name` = **실제 사업장(회사) 이름 그대로**(가명 아님 — 자산은 사업장 자료라 사업장 폴더에만 있다. 가명은 공개 저장소의 문서·픽스처에서만 쓴다).
+  스킬이 시작할 때 사용자에게 받는다(사용자가 자료를 준 곳을 안다). `source_folder` = 도면을 읽은 폴더 경로 원문 /
+  `drawings[]` = `{id, file, page, sha256, kind: PFD|PID|기타, text_layer: full|partial|none, dwg_no, title, process, company, date, rev}`(제목 칸은 아래 '칸').
+  `company` = 표제란의 회사명 원문 — 업체 제작도는 제작사·고객사가 함께 적히므로 `site.name`과 달라도 충돌이 아니라 메모로 남긴다 /
   `equipment[]` = `{tag, tag_raw[], expanded_from?, name, type, capa_kind: 부피|질량|동력|유량|없음, capacity_m3, charge_kg: {each, count, total},
   size, material, op_press_mpa, design_press_mpa, op_temp_c, design_temp_c, substance_candidates[], flags[]: 복사 의심|태그 중복|크기 계산 범위 밖…, drawings[]}` /
   `streams[]` = `{drawing, no, phase_operating, phase_a004?, substances[{name, amount}], conc, flow, temp, press, basis: kg/min|kg/batch|…}` /
