@@ -14,6 +14,7 @@ import '../assist/tools.dart';
 import '../calc/calc.dart';
 import '../calc/calc_definitions.dart';
 import '../classify/classify_cas.dart';
+import '../form6/form6_rows.dart';
 import '../form6/form6_tool.dart';
 import '../parser/models.dart';
 
@@ -117,7 +118,8 @@ class McpHandler {
     try {
       calc = runCalcTool(_tools.dataset, name, input) ??
           runClassifyTool(_tools.dataset, name, input) ??
-          runForm6Tool(_tools.dataset, form6, name, input);
+          runForm6Tool(_tools.dataset, form6, name, input) ??
+          runForm6RowsTool(_tools.dataset, form6, name, input);
     } catch (e, st) {
       // 계산ㆍ분류ㆍ6호 도구는 입력 오류를 결과로 돌려준다 — 여기 오는 것은 코드 결함이다. 사유 없이 실패로 알리고 원인은 로그에.
       log('A-004ㆍA-008ㆍA-010 도구 예외($name): $e\n$st');
@@ -160,13 +162,15 @@ class McpHandler {
 /// MCP `tools/list`의 도구 배열 — [assistToolDefinitions]를 MCP 이름(`inputSchema`)으로 옮긴 것.
 /// 설명ㆍ스키마는 손대지 않는다(원본은 prompt.dart 하나).
 /// A-004 계산 도구 2개는 F-008 도구 뒤에 붙는다(설명 원본은 `lib/calc/calc_definitions.dart`).
-/// A-008 분류 도구는 그 뒤(설명 원본은 `lib/classify/classify_cas.dart`), A-010 6호 도구는 맨 뒤(`lib/form6/form6_tool.dart`).
+/// A-008 분류 도구는 그 뒤(설명 원본은 `lib/classify/classify_cas.dart`), A-010 6호 도구 2개가 맨 뒤
+/// (`lib/form6/form6_tool.dart`, `lib/form6/form6_rows.dart`).
 List<Map<String, Object?>> mcpToolDefinitions() => [
       for (final t in [
         ...assistToolDefinitions(),
         ...calcToolDefinitions(),
         ...classifyToolDefinitions(),
         ...form6ToolDefinitions(),
+        ...form6RowsToolDefinitions(),
       ])
         {
           'name': t['name'],

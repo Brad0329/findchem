@@ -51,6 +51,7 @@ void main() {
         'screen_preliminary_scenarios',
         'classify_cas',
         'get_form6_constants',
+        'build_form6_rows',
       ]);
       for (var i = 0; i < defs.length; i++) {
         expect(tools[i]['description'], defs[i]['description']);
@@ -136,7 +137,7 @@ void main() {
       final (s, b, ct) = await send('POST', '/mcp', jsonEncode({'jsonrpc': '2.0', 'id': 7, 'method': 'tools/list'}));
       expect(s, 200);
       expect(ct?.mimeType, 'application/json');
-      expect(((jsonDecode(b) as Map)['result'] as Map)['tools'], hasLength(6));
+      expect(((jsonDecode(b) as Map)['result'] as Map)['tools'], hasLength(7));
 
       final (s2, b2, _) = await send('POST', '/mcp', jsonEncode({'jsonrpc': '2.0', 'method': 'notifications/initialized'}));
       expect(s2, 202);
