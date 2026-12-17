@@ -255,6 +255,9 @@ void main() {
         expect((got['value'], got['status']), ((want[k] as Map)['value'], (want[k] as Map)['status']), reason: k);
       }
       expect(fieldOf(row, 'vaporPressure')['condition'], '25℃');
+      // TWA는 ppm과 mg/㎥가 섞인다 — 단위 없이는 칸을 못 채운다(다른 칸의 단위는 서식 머리글이 정한다)
+      expect(fieldOf(row, 'twa')['unit'], 'ppm');
+      expect(fieldOf(row, 'lel').containsKey('unit'), isFalse);
       expect(fieldOf(row, 'state')['status'], '확정');
       final gas = fieldOf(rowsOf(run([comp('108-88-3', '100', state: '기체')])).single, 'state');
       expect((gas['value'], gas['status']), ('기체', '확인필요'));
@@ -283,7 +286,7 @@ void main() {
       }
       for (final row in rowsOf(r)) {
         for (final f in (row['fields'] as Map).values) {
-          expect((f as Map).keys.toSet().difference({'value', 'status', 'note', 'source', 'condition', 'met', 'all', 'candidates'}), isEmpty);
+          expect((f as Map).keys.toSet().difference({'value', 'unit', 'status', 'note', 'source', 'condition', 'met', 'all', 'candidates'}), isEmpty);
           expect(f['source'] == null || !(f['source'] as String).contains('\n'), isTrue);
         }
       }

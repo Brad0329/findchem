@@ -399,20 +399,23 @@ void _judge(_Comp c, Map<String, Object?> cls, Map<String, List<Entry>> byCas) {
   };
 }
 
-Map<String, Object?> _cell(Object? value, String status, {String? note, String? source, String? condition}) => {
+Map<String, Object?> _cell(Object? value, String status, {String? note, String? source, String? condition, String? unit}) => {
       'value': value,
+      if (unit != null) 'unit': unit,
       'status': status,
       if (note != null) 'note': note,
       if (source != null) 'source': source,
       if (condition != null) 'condition': condition,
     };
 
-Map<String, Object?> _fromField(Map<String, Object?>? f) {
+/// [withUnit]: TWA만 — ppm과 mg/㎥가 섞여 단위 없이는 칸을 못 채운다. 다른 칸의 단위는 서식 머리글(%ㆍmmHg)이 정한다(크기 — 수용 기준 d).
+Map<String, Object?> _fromField(Map<String, Object?>? f, {bool withUnit = false}) {
   if (f == null) return _cell(null, '자료없음', note: '6호 상수 데이터에 없음 — MSDS 등에서 채운다');
   return _cell(f['value'], f['status'] as String,
       note: f['note'] as String?,
       source: (f['source'] as Map?)?['kind'] as String?,
-      condition: f['condition'] as String?);
+      condition: f['condition'] as String?,
+      unit: withUnit ? f['unit'] as String? : null);
 }
 
 Map<String, Object?> _row(int no, List<_Comp> comps, List<String> pending, Form6Data data, Map<String, List<Entry>> byCas) {
@@ -533,7 +536,7 @@ Map<String, Object?> _row(int no, List<_Comp> comps, List<String> pending, Form6
       'uel': _fromField(field('uel')),
       'toxicity': toxCell,
       'exposure': expCell,
-      'twa': _fromField(field('twa')),
+      'twa': _fromField(field('twa'), withUnit: true),
       'vaporPressure': _fromField(field('vaporPressure')),
       'corrosive': _fromField(field('corrosive')),
     },

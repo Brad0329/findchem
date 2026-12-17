@@ -1,0 +1,1283 @@
+{
+ "total": 20,
+ "counts": {
+  "대상": 9,
+  "함량미만": 2,
+  "불명": 2,
+  "not_listed": 6,
+  "invalid": 1
+ },
+ "components": [
+  {
+   "key": "1-1",
+   "content": "50.0 >",
+   "state": "액체",
+   "cas": "123-86-4",
+   "status": "not_listed",
+   "judgement": null
+  },
+  {
+   "key": "1-2",
+   "content": "49.01 <",
+   "state": "액체",
+   "cas": "9017-01-0",
+   "status": "not_listed",
+   "judgement": null
+  },
+  {
+   "key": "1-3",
+   "content": "0.99 >",
+   "state": "액체",
+   "cas": "26471-62-5",
+   "status": "listed",
+   "judgement": "함량미만",
+   "user_decided": true,
+   "decision_reason": "공급사 회신 — 0.99% 미만",
+   "auto_judgement": "불명",
+   "notes": [
+    "해석 미정 — 원문 확인"
+   ]
+  },
+  {
+   "key": "2-1",
+   "content": "58-68%",
+   "state": "액체",
+   "cas": "57583-35-4",
+   "status": "listed",
+   "range": {
+    "low": 58.0,
+    "high": 68.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 1393,
+     "class": "만성",
+     "threshold": "10",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "2-2",
+   "content": "16-26%",
+   "state": "액체",
+   "cas": "57583-34-3",
+   "status": "not_listed",
+   "judgement": null
+  },
+  {
+   "key": "2-3",
+   "content": "15%",
+   "state": "액체",
+   "cas": "108-10-1",
+   "status": "not_listed",
+   "judgement": null
+  },
+  {
+   "key": "3-2",
+   "content": "30~40",
+   "state": "액체",
+   "cas": "101-68-8",
+   "status": "listed",
+   "range": {
+    "low": 30.0,
+    "high": 40.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 603,
+     "class": "급성",
+     "threshold": "25",
+     "met": true
+    },
+    {
+     "src": "별표2",
+     "no": 603,
+     "kind": "저확산",
+     "threshold": "25",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "4-1",
+   "content": "100",
+   "state": "액체",
+   "cas": "108-94-1",
+   "status": "listed",
+   "range": {
+    "low": 100.0,
+    "high": 100.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 1330,
+     "class": "급성",
+     "threshold": "25",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "5-1",
+   "content": ">99-<=100",
+   "state": "고체",
+   "cas": "65-85-0",
+   "input": "000065-85-0",
+   "status": "listed",
+   "range": {
+    "low": 99.0,
+    "high": 100.0,
+    "low_incl": false,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 1447,
+     "class": "만성",
+     "threshold": "10",
+     "met": true
+    },
+    {
+     "src": "별표2",
+     "no": 1447,
+     "kind": "저확산",
+     "threshold": "10",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "6-1",
+   "content": "99-100%",
+   "state": "액체",
+   "cas": "98-88-4",
+   "status": "listed",
+   "range": {
+    "low": 99.0,
+    "high": 100.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 1247,
+     "class": "급성",
+     "threshold": "25",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "7-1",
+   "content": "≥99%",
+   "state": "액체",
+   "cas": "96-29-7",
+   "status": "listed",
+   "range": {
+    "low": 99.0,
+    "high": 100.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 1326,
+     "class": "급성",
+     "threshold": "10",
+     "met": true
+    },
+    {
+     "src": "별표2",
+     "no": 1326,
+     "class": "만성",
+     "threshold": "0.1",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "7-2",
+   "content": "≤0.1%",
+   "state": "액체",
+   "cas": "7732-18-5",
+   "status": "not_listed",
+   "judgement": null
+  },
+  {
+   "key": "8-1",
+   "content": "99.5% 이상",
+   "state": "액체",
+   "cas": "107-13-1",
+   "status": "listed",
+   "range": {
+    "low": 99.5,
+    "high": 100.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표3",
+     "no": 24,
+     "class": "사고대비",
+     "threshold": "0.1",
+     "met": true
+    },
+    {
+     "src": "별표2",
+     "no": 261,
+     "class": "급성",
+     "threshold": "1",
+     "met": true
+    },
+    {
+     "src": "별표2",
+     "no": 261,
+     "class": "만성",
+     "threshold": "0.1",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "9-1",
+   "content": "99% 이상",
+   "state": "액체",
+   "cas": "102-71-6",
+   "status": "not_listed",
+   "judgement": null
+  },
+  {
+   "key": "10-1",
+   "content": "100%",
+   "state": "액체",
+   "cas": "2855-13-2",
+   "status": "listed",
+   "range": {
+    "low": 100.0,
+    "high": 100.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 1547,
+     "class": "급성",
+     "threshold": "10",
+     "met": true
+    }
+   ]
+  },
+  {
+   "key": "11-1",
+   "content": "영업비밀",
+   "state": "액체",
+   "cas": "101-68-8",
+   "status": "listed",
+   "judgement": "불명",
+   "notes": [
+    "함유량 공란ㆍ비공개 — 공급사 확인 필요"
+   ]
+  },
+  {
+   "key": "11-2",
+   "content": "40~60",
+   "state": "액체",
+   "cas": "108-88-3",
+   "status": "listed",
+   "range": {
+    "low": 40.0,
+    "high": 60.0,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "함량미만",
+   "rows": [
+    {
+     "src": "별표3",
+     "no": 28,
+     "class": "사고대비",
+     "threshold": "85",
+     "met": false
+    }
+   ]
+  },
+  {
+   "key": "11-3",
+   "content": "0.2~1.5",
+   "state": "액체",
+   "cas": "26471-62-5",
+   "status": "listed",
+   "range": {
+    "low": 0.2,
+    "high": 1.5,
+    "low_incl": true,
+    "high_incl": true
+   },
+   "judgement": "대상",
+   "rows": [
+    {
+     "src": "별표2",
+     "no": 805,
+     "class": "급성",
+     "threshold": "1",
+     "met": true
+    }
+   ],
+   "notes": [
+    "중간값 0.85% — 기준 1% 미만, 여러 제품을 섞는 설비에서는 달라질 수 있음"
+   ]
+  },
+  {
+   "key": "11-4",
+   "content": "",
+   "state": "액체",
+   "cas": "68-12-2",
+   "status": "listed",
+   "judgement": "불명",
+   "notes": [
+    "함유량 공란ㆍ비공개 — 공급사 확인 필요"
+   ]
+  },
+  {
+   "key": "11-5",
+   "content": "5",
+   "state": "액체",
+   "input": "12-3",
+   "status": "invalid",
+   "judgement": null,
+   "reason": "CAS 형식(숫자 2~7자리-2자리-1자리, 예: '107-13-1')이 아닙니다"
+  }
+ ],
+ "rows": [
+  {
+   "no": 1,
+   "cas": "57583-35-4",
+   "components": [
+    "2-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "디메틸주석 비스(2-에틸헥실 메르캅토아세테이트)",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "만성"
+     ],
+     "all": [
+      "만성"
+     ]
+    },
+    "unique_number": {
+     "value": "2024-1-1194",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "58~68",
+     "status": "확정"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 1.18,
+     "status": "확정",
+     "note": "원문 비중 19.81(출처 GESTIS)은 증기밀도(공기=1) 오입력으로 판단 — 액체 유기주석 화합물의 비중일 수 없다. 같은 MSDS 증기밀도 칸에 ECHA 밀도 1.18 g/㎤(20℃)가 있어 비중으로 채택. 이력: docs/FORM6_CORRECTIONS.md",
+     "source": "사람 보정"
+    },
+    "lel": {
+     "value": null,
+     "status": "자료없음",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": null,
+     "status": "자료없음",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "피부 과민성 구분 1A (H317)",
+      "급성독성-경구 구분 4 (H302)",
+      "특정 표적장기 독성-반복 노출 구분 1 (H372)",
+      "수생환경 유해성 만성 구분 3 (H412)",
+      "생식독성 구분 2 (H361)"
+     ]
+    },
+    "exposure": {
+     "value": "",
+     "status": "확인필요",
+     "note": "주⑨ IDLH 미수집 — 사업장 확인값"
+    },
+    "twa": {
+     "value": 0.1,
+     "unit": "mg/m3",
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 0.006076,
+     "status": "확정",
+     "note": "20℃가 아닌 값 — 온도를 함께 적는다(별지 주⑪)",
+     "source": "KOSHA MSDS",
+     "condition": "25℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 2,
+   "cas": "101-68-8",
+   "components": [
+    "3-2"
+   ],
+   "pending": [
+    "11-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "4,4'-메틸렌 디페닐 디이소시안산",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "급성"
+     ],
+     "all": [
+      "급성"
+     ]
+    },
+    "unique_number": {
+     "value": "97-1-423",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "30~40",
+     "status": "확정"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확인필요",
+     "note": "상수 물질상태 '고체'와 다르다"
+    },
+    "specificGravity": {
+     "value": 1.32,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "20℃"
+    },
+    "lel": {
+     "value": "해당없음",
+     "status": "확정",
+     "note": "원문 '- / -' + GHS 분류에 인화성 항목 없음",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": "해당없음",
+     "status": "확정",
+     "note": "원문 '- / -' + GHS 분류에 인화성 항목 없음",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "특정 표적장기 독성-1회 노출 구분 3 (H335)",
+      "특정 표적장기 독성-반복 노출 구분 2 (H373)",
+      "급성독성-흡입 구분 3 (H331)",
+      "발암성 구분 2 (H351)",
+      "피부 부식성/자극성 구분 2 (H315)",
+      "심한 눈 손상/눈 자극성 구분 2 (H317)",
+      "피부 과민성 구분 1 (H334)",
+      "호흡기 과민성 구분 1 (H319)"
+     ]
+    },
+    "exposure": {
+     "value": "ERPG-2 5 mg/m3",
+     "status": "확정",
+     "source": "AIHA ERPG"
+    },
+    "twa": {
+     "value": 0.005,
+     "unit": "ppm",
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 0.000005,
+     "status": "확정",
+     "note": "20℃가 아닌 값 — 온도를 함께 적는다(별지 주⑪)",
+     "source": "KOSHA MSDS",
+     "condition": "25℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 3,
+   "cas": "108-94-1",
+   "components": [
+    "4-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "사이클로헥사논",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "급성"
+     ],
+     "all": [
+      "급성"
+     ]
+    },
+    "unique_number": {
+     "value": "2023-1-1131",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "100",
+     "status": "확정"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 0.95,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "lel": {
+     "value": 1.1,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "100℃"
+    },
+    "uel": {
+     "value": 9.4,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "급성독성-경피 구분 3 (H311)",
+      "특정 표적장기 독성-1회 노출 구분 3 (H335)",
+      "생식세포 변이원성 구분 2 (H341)",
+      "심한 눈 손상/눈 자극성 구분 1 (H318)",
+      "피부 부식성/자극성 구분 2 (H315)",
+      "급성독성-경구 구분 4 (H302)",
+      "인화성 액체 구분 3 (H226)"
+     ]
+    },
+    "exposure": {
+     "value": "PAC-2 830 ppm",
+     "status": "확정",
+     "note": "근거: TLV-TWA x 3, TEEL-3/6, IDLH (1990)",
+     "source": "DOE PAC"
+    },
+    "twa": {
+     "value": 25.0,
+     "unit": "ppm",
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 3.75,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "20℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 4,
+   "cas": "65-85-0",
+   "components": [
+    "5-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "벤조산",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "만성"
+     ],
+     "all": [
+      "만성"
+     ]
+    },
+    "unique_number": {
+     "value": "2025-1-1248",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "99~100",
+     "status": "확정"
+    },
+    "state": {
+     "value": "고체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 1.2659,
+     "status": "확정",
+     "note": "단위 없음 — 항목 이름이 비중",
+     "source": "KOSHA MSDS",
+     "condition": "at 15℃"
+    },
+    "lel": {
+     "value": 1.4,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": 8.2,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "심한 눈 손상/눈 자극성 구분 1 (H318)",
+      "피부 부식성/자극성 구분 2 (H315)",
+      "특정 표적장기 독성-반복 노출 구분 1 (H372)"
+     ]
+    },
+    "exposure": {
+     "value": "PAC-2 140 mg/m3",
+     "status": "확정",
+     "note": "근거: TEEL-2/11, rat TCLo, dog oral LD50",
+     "source": "DOE PAC"
+    },
+    "twa": {
+     "value": null,
+     "status": "자료없음",
+     "note": "국내규정 자료없음",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 0.0007,
+     "status": "확정",
+     "note": "20℃가 아닌 값 — 온도를 함께 적는다(별지 주⑪)",
+     "source": "KOSHA MSDS",
+     "condition": "@ 25 ℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 5,
+   "cas": "98-88-4",
+   "components": [
+    "6-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "벤조일 클로라이드; 염화 벤조일",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "급성"
+     ],
+     "all": [
+      "급성"
+     ]
+    },
+    "unique_number": {
+     "value": "2021-1-1051",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "99~100",
+     "status": "확정"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 1.21,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "20℃"
+    },
+    "lel": {
+     "value": 2.5,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": 27.0,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "피부 부식성/자극성 구분 1 (H314)",
+      "급성독성-흡입 구분 3 (H331)",
+      "급성독성-경구 구분 4 (H302)",
+      "피부 과민성 구분 1 (H317)"
+     ]
+    },
+    "exposure": {
+     "value": "ERPG-2 5 ppm",
+     "status": "확정",
+     "source": "AIHA ERPG"
+    },
+    "twa": {
+     "value": null,
+     "status": "확인필요",
+     "note": "국내규정에 TWA 없음(최고노출기준 C만)",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 0.6301,
+     "status": "확정",
+     "note": "20℃가 아닌 값 — 온도를 함께 적는다(별지 주⑪)",
+     "source": "KOSHA MSDS",
+     "condition": "25℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 6,
+   "cas": "96-29-7",
+   "components": [
+    "7-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "메틸 에틸 케톡심",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "급성",
+      "만성"
+     ],
+     "all": [
+      "급성",
+      "만성"
+     ]
+    },
+    "unique_number": {
+     "value": "2023-1-1127",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "99",
+     "status": "확인필요",
+     "note": "열린 구간 원문 `≥99%` — 숫자만 적었다(전문가 ⑩ 대기)"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 0.923,
+     "status": "확정",
+     "note": "단위 없음 — 항목 이름이 비중",
+     "source": "KOSHA MSDS"
+    },
+    "lel": {
+     "value": 1.5,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": 5.3,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "급성독성-경구 구분 3 (H301)",
+      "심한 눈 손상/눈 자극성 구분 1 (H318)",
+      "피부 과민성 구분 1 (H317)",
+      "발암성 구분 1B (H350)",
+      "특정 표적장기 독성-1회 노출 구분 1 (H370)",
+      "특정 표적장기 독성-1회 노출 구분 3 (H336)",
+      "특정 표적장기 독성-반복 노출 구분 2 (H373)",
+      "급성독성-경피 구분 4 (H312)"
+     ]
+    },
+    "exposure": {
+     "value": "PAC-2 150 mg/m3",
+     "status": "확정",
+     "note": "근거: WEEL-TWA x 3, rat 360-min TCLo, rat 240-min LC50",
+     "source": "DOE PAC"
+    },
+    "twa": {
+     "value": null,
+     "status": "자료없음",
+     "note": "국내규정 자료없음",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 2.0,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "20℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 7,
+   "cas": "107-13-1",
+   "components": [
+    "8-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "아크릴로니트릴(아크릴로나이트릴)",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "사고대비",
+      "급성",
+      "만성"
+     ],
+     "all": [
+      "사고대비",
+      "급성",
+      "만성"
+     ]
+    },
+    "unique_number": {
+     "value": "사고대비물질 24번",
+     "status": "확정",
+     "source": "별표 3"
+    },
+    "content": {
+     "value": "99.5",
+     "status": "확인필요",
+     "note": "열린 구간 원문 `99.5% 이상` — 숫자만 적었다(전문가 ⑩ 대기)"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 0.81,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "lel": {
+     "value": 3.0,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": 17.0,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "피부 과민성 구분 1 (H317)",
+      "심한 눈 손상/눈 자극성 구분 1 (H318)",
+      "피부 부식성/자극성 구분 2 (H315)",
+      "급성독성-흡입 구분 2 (H330)",
+      "급성독성-경구 구분 3 (H301)",
+      "인화성 액체 구분 2 (H225)",
+      "발암성 구분 1 (H350)",
+      "급성독성-경피 구분 2 (H310)",
+      "특정 표적장기 독성-1회 노출 구분 3 (H335)",
+      "수생환경 유해성 만성 구분 2 (H411)"
+     ]
+    },
+    "exposure": {
+     "value": "ERPG-2 35 ppm",
+     "status": "확정",
+     "source": "AIHA ERPG"
+    },
+    "twa": {
+     "value": 2.0,
+     "unit": "ppm",
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 109.0,
+     "status": "확정",
+     "note": "20℃가 아닌 값 — 온도를 함께 적는다(별지 주⑪)",
+     "source": "KOSHA MSDS",
+     "condition": "25℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 8,
+   "cas": "2855-13-2",
+   "components": [
+    "10-1"
+   ],
+   "fields": {
+    "name": {
+     "value": "3-아미노메틸-3,5,5-트리메틸시클로헥실아민",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "급성"
+     ],
+     "all": [
+      "급성"
+     ]
+    },
+    "unique_number": {
+     "value": "2026-1-1343",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "100",
+     "status": "확정"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 0.924,
+     "status": "확정",
+     "note": "단위 없음 — 항목 이름이 비중",
+     "source": "KOSHA MSDS"
+    },
+    "lel": {
+     "value": 1.2,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "uel": {
+     "value": null,
+     "status": "확인필요",
+     "note": "숫자로 해석 못 함: 숫자로 시작하지 않음",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "급성독성-경구 구분 4 (H302)",
+      "급성독성-경피 구분 4 (H312)",
+      "급성독성-흡입 구분 4 (H332)",
+      "피부 부식성/자극성 구분 1B (H314)",
+      "피부 과민성 구분 1A (H317)"
+     ]
+    },
+    "exposure": {
+     "value": "",
+     "status": "확인필요",
+     "note": "주⑨ IDLH 미수집 — 사업장 확인값"
+    },
+    "twa": {
+     "value": null,
+     "status": "자료없음",
+     "note": "국내규정 자료없음",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 0.015,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "20℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  },
+  {
+   "no": 9,
+   "cas": "26471-62-5",
+   "components": [
+    "11-3"
+   ],
+   "fields": {
+    "name": {
+     "value": "톨루엔디이소시아네이트; 티디아이(TDI)",
+     "status": "확정",
+     "source": "고시"
+    },
+    "material_class": {
+     "value": null,
+     "status": "확인필요",
+     "met": [
+      "급성"
+     ],
+     "all": [
+      "급성"
+     ]
+    },
+    "unique_number": {
+     "value": "2010-1-611",
+     "status": "확정",
+     "source": "별표 2"
+    },
+    "content": {
+     "value": "0.2~1.5",
+     "status": "확정"
+    },
+    "state": {
+     "value": "액체",
+     "status": "확정",
+     "source": "제품 MSDS"
+    },
+    "specificGravity": {
+     "value": 1.22,
+     "status": "확정",
+     "note": "단위 없음 — 항목 이름이 비중",
+     "source": "KOSHA MSDS",
+     "condition": "25℃"
+    },
+    "lel": {
+     "value": 0.9,
+     "status": "확정",
+     "source": "KOSHA MSDS",
+     "condition": "상한: 150℃"
+    },
+    "uel": {
+     "value": 9.5,
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "toxicity": {
+     "value": null,
+     "status": "확인필요",
+     "source": "한국환경공단 유독물 GHS",
+     "candidates": [
+      "피부 부식성/자극성 구분 2 (H315)",
+      "발암성 구분 2 (H351)",
+      "피부 과민성 구분 1 (H317)",
+      "호흡기 과민성 구분 1 (H334)",
+      "급성독성-흡입 구분 1 (H330)",
+      "수생환경 유해성 만성 구분 3 (H412)",
+      "특정 표적장기 독성-1회 노출 구분 3 (H335)",
+      "심한 눈 손상/눈 자극성 구분 2 (H319)"
+     ]
+    },
+    "exposure": {
+     "value": "PAC-2 0.083 ppm",
+     "status": "확정",
+     "note": "근거: Used toluene-2,6-diisocyanate (584-84-9) AEGL values; 다른 물질 값을 빌린 행",
+     "source": "DOE PAC"
+    },
+    "twa": {
+     "value": 0.005,
+     "unit": "ppm",
+     "status": "확정",
+     "source": "KOSHA MSDS"
+    },
+    "vaporPressure": {
+     "value": 0.023,
+     "status": "확정",
+     "note": "20℃가 아닌 값 — 온도를 함께 적는다(별지 주⑪)",
+     "source": "KOSHA MSDS",
+     "condition": "25℃"
+    },
+    "corrosive": {
+     "value": "무",
+     "status": "확정",
+     "note": "분류 목록에 금속부식성 없음",
+     "source": "한국환경공단 유독물 GHS"
+    }
+   }
+  }
+ ],
+ "pending_rows": [
+  {
+   "cas": "68-12-2",
+   "state": "액체",
+   "name": "N,N-디메틸포름아미드; 디엠에프(DMF)",
+   "keys": [
+    "11-4"
+   ]
+  }
+ ],
+ "excluded": [
+  {
+   "key": "1-1",
+   "cas": "123-86-4",
+   "reason": "별표 2ㆍ3 미해당"
+  },
+  {
+   "key": "1-2",
+   "cas": "9017-01-0",
+   "reason": "별표 2ㆍ3 미해당"
+  },
+  {
+   "key": "1-3",
+   "cas": "26471-62-5",
+   "reason": "함량미만"
+  },
+  {
+   "key": "2-2",
+   "cas": "57583-34-3",
+   "reason": "별표 2ㆍ3 미해당"
+  },
+  {
+   "key": "2-3",
+   "cas": "108-10-1",
+   "reason": "별표 2ㆍ3 미해당"
+  },
+  {
+   "key": "7-2",
+   "cas": "7732-18-5",
+   "reason": "별표 2ㆍ3 미해당"
+  },
+  {
+   "key": "9-1",
+   "cas": "102-71-6",
+   "reason": "별표 2ㆍ3 미해당"
+  },
+  {
+   "key": "11-2",
+   "cas": "108-88-3",
+   "reason": "함량미만"
+  },
+  {
+   "key": "11-5",
+   "cas": null,
+   "reason": "CAS 오류"
+  }
+ ],
+ "excluded_counts": {
+  "별표 2ㆍ3 미해당": 6,
+  "함량미만": 2,
+  "CAS 오류": 1
+ },
+ "field_notes": {
+  "material_class": "함량 충족 분류(met)만 적을지 전체(all)를 적을지 고르지 않았다(전문가 ⑧ 대기) — 사용자가 고른다",
+  "toxicity": "candidates에서 대표 1개를 고르지 않았다(별지 주⑧, 전문가 ⑦ 대기) — 사용자가 고른다"
+ },
+ "aiha_notice": "© 2025 American Industrial Hygiene Association (AIHA). All rights reserved.\nThe Emergency Response Planning Guidelines (ERPG®) data are the intellectual property of AIHA and are provided solely for non-commercial, educational, research, and governmental use.\nUsers may download, reproduce, and distribute this data only in its original, unmodified form and must include this notice in any reproduction.\nCommercial use, redistribution, resale, or inclusion of this data in any product or service offered for profit is strictly prohibited without the prior written consent of AIHA.\nTo request permission for commercial use or licensing, contact\n[email protected]\n.\nBy downloading this dataset, you acknowledge and agree that:\nThe ERPG data remain the sole property of AIHA.\nYou will not alter, reproduce, or distribute the data for commercial purposes.\nYou will provide attribution to AIHA when the data are used in reports, models, or databases.\nAIHA reserves the right to require licensing fees or other remuneration for any commercial use."
+}
