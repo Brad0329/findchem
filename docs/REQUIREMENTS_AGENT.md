@@ -10,7 +10,7 @@
 
 | ID | 기능 | 상태 |
 |---|---|---|
-| A-001 | 원격 MCP 시범 (기존 도구 2개를 공개 HTTPS로, Cowork 연결 + 서버 파일 받기 실측) | 완료(2026-10-02 — Cloud Run 서울 배포, PC·폰·Cowork 커넥터 연결, 파일 받기 실측 후 실험 도구 삭제. 결과는 plan_agent.md) |
+| A-001 | 원격 MCP 시범 (기존 도구 2개를 공개 HTTPS로, Cowork 연결 + 서버 파일 받기 실측) | 완료(2026-10-02 — Cloud Run 서울 배포, PC·폰·Cowork 커넥터 연결, 파일 받기 실측 후 실험 도구 삭제. 결과는 plan_agent.md '확정') |
 | A-002 | 데이터 출처 조사 (ERPG-2·PAC-2, 시나리오 규정수량, 별지1 규정수량 표기) | 완료(2026-12-19 사용자 결정 — 1차 2026-10-02·2차 10-06 조사. ERPG·PAC는 A-010이 흡수해 구현, 예비시나리오 규정 수량은 원문 확인, 별지1 표기는 구 기준값으로 판명. 구 기준의 원문 확인은 A-007의 채점 전 할 일로 옮김) |
 | A-003 | 물성 조회 도구 (KOSHA MSDS — 비중·증기압·폭발한계·TWA·GHS·H코드) | 완료(2026-10-02 — 1차 값 해석·녹화 스크립트, 2차 녹화·호출·응답, spec-checker 대조 후 보완) |
 | A-004 | 계산 도구 (작성수준 판정, 함량미만·시나리오 대상 산정) | 완료(2026-10-02 — 커넥터 호출 실측 통과. 전문가 확인은 별도: `docs/expert_review_A004.md`) |
@@ -29,7 +29,7 @@
 
 ### A-001: 원격 MCP 시범
 - **설명**: F-008 도구 2개(`search_chemical`·`get_rule`)를 MCP Streamable HTTP로 공개 HTTPS(Cloud Run 서울)에 올려
-  Claude(Cowork·폰·PC)에 커스텀 커넥터로 붙인다. 결정은 plan_agent.md A-001(Dart·Cloud Run `asia-northeast3`·인증 없음·읽기 전용·이 세션에서 배포).
+  Claude(Cowork·폰·PC)에 커스텀 커넥터로 붙인다. 결정은 plan_agent.md '확정'(Dart·Cloud Run `asia-northeast3`·인증 없음·읽기 전용·이 세션에서 배포).
   - 구현 위치: 프로토콜 처리 `lib/mcp/`(Flutter 없음 — `dart compile exe`로 돈다), 진입점 `scripts/mcp_http_server.dart`, 배포 `scripts/deploy_mcp.sh`.
     도구 실행은 앱·웹과 **같은 `AssistTools.run`**, 설명·시스템 프롬프트는 `lib/assist/prompt.dart` — 두 번째 구현 금지
   - 새 의존성 없음(`dart:io` HttpServer). 상태 없는 서버(세션 ID 안 씀) — 요청마다 JSON 응답 하나(SSE 스트림 안 씀)

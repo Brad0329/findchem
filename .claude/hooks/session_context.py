@@ -7,7 +7,11 @@ r"""세션이 시작될 때 plan.md의 현재 Phase와 이어 읽을 파일을 �
 **무엇을 주입하나**:
   - plan.md 'Phase 체크리스트'의 최상위 항목 줄 전부(완료/전체 건수와 함께 — 자르지 않는다)
   - 첫 미완료 항목 = 현재 위치, Phase면 그 번호의 `work_log/Phase_NNN.md`가 있으면 그 경로
-  - '사용자 실테스트 대기' 절의 항목(플레이스홀더 `<...>`·취소선으로 닫은 통과 항목 제외)
+  - 완료했는데 상세가 남은 항목(딸린 줄이 있거나 한 줄이 너무 길다) — 한 줄로 접으라고 알린다(2026-12-19, 템플릿 a9771c1).
+    접는 일은 기억에 기대면 빠진다 — plan_agent.md가 2만 자를 넘었고 절반이 체크리스트였다
+  - '인계' 절의 건수 — 내용은 싣지 않고 읽으라고만 한다
+  - '사용자 실테스트 대기' 절의 항목(플레이스홀더 `<...>`·취소선으로 닫은 통과 항목 제외). 여러 줄 항목은 이어지는 줄까지 싣는다
+  - 원격이 있는데 어느 원격에도 안 올라간 커밋이 있으면 그 개수(템플릿 9973e4b). 원격이 없으면 말하지 않는다
   plan.md 전문을 싣지는 않는다 — 길어지면 매 세션 컨텍스트를 먹는다. 읽으라고 지시만 한다.
 
 **findchem 형식(2026-09-29, 템플릿 0467d6f 이식 때 넓힘)** — 템플릿판은 `- [ ] Phase NNN…` 줄만 보고,
@@ -35,6 +39,7 @@ r"""세션이 시작될 때 plan.md의 현재 Phase와 이어 읽을 파일을 �
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -47,7 +52,10 @@ INIT_MARKER = "템플릿 초기화 모드"
 PHASE_LINE = re.compile(
     r"^- \[( |x|X)\] (?:\([^)]*\) )?(?:\*\*)?((?:Phase |F-|A-)[^\s:*]+)(.*)$")
 PHASE_NUMBER = re.compile(r"Phase (\d{3})$")
+DONE_LINE = re.compile(r"^- \[[xX]\] \**([^:—*]{1,20})")
 HEADING = re.compile(r"^## +(.*)$")
+# 완료 항목 한 줄의 길이 상한 — 상세를 한 줄에 몰아 쓰는 것을 잡는다(템플릿과 같은 수)
+DONE_LINE_MAX = 250
 
 
 def _section(lines: list[str], title_part: str) -> list[str]:
@@ -66,6 +74,67 @@ def _section(lines: list[str], title_part: str) -> list[str]:
     return body
 
 
+def _items(lines: list[str], title_part: str) -> list[str]:
+    """그 절의 글머리 항목. 글머리 없이 이어지는 줄은 앞 항목에 붙인다.
+
+    안 채운 플레이스홀더(`- <...>`)와 취소선으로 닫은 통과 항목(`- ~~`)은 이어지는 줄까지 뺀다.
+    """
+    items: list[list[str]] = []
+    for line in _section(lines, title_part):
+        text = line.strip()
+        if text.startswith("-"):
+            items.append([text])
+        elif items and text and not text.startswith(">"):
+            items[-1].append(text)
+    return [" ".join(parts) for parts in items if not parts[0].startswith(("- <", "- ~~"))]
+
+
+def _unfolded(checklist: list[str]) -> list[str]:
+    """상세가 남은 완료 항목들 — `A-001 … 3줄`처럼 이름과 남은 양. 진행 중 항목의 상세는 정상이라 뺀다."""
+    done: list[tuple[str, int, int]] = []  # (이름, 줄 길이, 딸린 줄 수)
+    inside = False
+    for line in checklist:
+        if line.startswith("- "):
+            m = DONE_LINE.match(line)
+            inside = m is not None
+            if m is not None:
+                done.append((m.group(1).strip(), len(line), 0))
+        elif inside and line.strip() and not line.startswith(">"):
+            name, length, extra = done[-1]
+            done[-1] = (name, length, extra + 1)
+    out = []
+    for name, length, extra in done:
+        if extra:
+            out.append(f"{name} {extra}줄")
+        elif length > DONE_LINE_MAX:
+            out.append(f"{name} 한 줄이 {length}자")
+    return out
+
+
+def _git(root: Path, *args: str) -> str | None:
+    """git 출력. 실패하면 이유를 stderr에 남기고 None — 알림 하나 때문에 주입 전체를 버리지 않는다."""
+    try:
+        p = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"session_context: git {args[0]} 실행 실패 ({e})", file=sys.stderr)
+        return None
+    if p.returncode != 0:
+        print(f"session_context: git {args[0]} 실패 (exit {p.returncode}) {p.stderr.strip()}", file=sys.stderr)
+        return None
+    return p.stdout.strip()
+
+
+def _unpushed_notice(root: Path) -> str | None:
+    """원격이 있는데 어느 원격에도 없는 커밋이 있으면 알림 한 줄. 그 외에는 None(fetch는 하지 않는다)."""
+    if not (root / ".git").exists() or not _git(root, "remote"):
+        return None
+    count = _git(root, "rev-list", "--count", "HEAD", "--not", "--remotes")
+    if not count or count == "0":
+        return None
+    return f"★ 원격에 안 올라간 커밋 {count}개 — 이 PC에만 있다(고장·분실 시 사라진다). 사용자에게 알릴 것."
+
+
 def build_context(root: Path) -> str:
     """주입할 문장을 만든다. 테스트가 이 함수를 직접 부른다."""
     claude_md = root / "CLAUDE.md"
@@ -80,7 +149,8 @@ def build_context(root: Path) -> str:
 
     lines = plan.read_text(encoding="utf-8").splitlines()
 
-    phases = [m for m in (PHASE_LINE.match(l) for l in _section(lines, "Phase 체크리스트")) if m]
+    checklist = _section(lines, "Phase 체크리스트")
+    phases = [m for m in (PHASE_LINE.match(l) for l in checklist) if m]
     done = sum(1 for m in phases if m.group(1).lower() == "x")
     open_items = [m for m in phases if m.group(1) == " "]
     current = open_items[0] if open_items else None
@@ -100,16 +170,27 @@ def build_context(root: Path) -> str:
         log = root / "work_log" / f"Phase_{num.group(1)}.md" if num else None
         if log is not None and log.exists():
             out.append(f"★ 이 Phase의 로그가 있다 — work_log/{log.name}도 읽을 것(이전 결정과 실패한 접근).")
-        else:
+        elif num:   # F-NNN·A-NNN에는 Phase 로그가 없다 — 교훈은 계획 문서의 '인계' 절에 있다
             out.append("이 Phase의 로그 파일은 없다(실패한 접근·버린 대안이 아직 없다는 뜻).")
 
-    waiting = [l for l in _section(lines, "사용자 실테스트 대기")
-               if l.lstrip().startswith("-")
-               and not l.lstrip().startswith("- <")
-               and not l.lstrip().startswith("- ~~")]   # 통과해 취소선으로 닫은 항목
+    unfolded = _unfolded(checklist)
+    if unfolded:
+        out.append(f"★ 접지 않은 완료 항목 {len(unfolded)}개({' · '.join(unfolded)}) — 미확인 실테스트는 "
+                   "'사용자 실테스트 대기', 남은 일은 '보류 항목', 실패한 접근·버린 대안·운영 함정은 '인계', "
+                   "되돌리면 비싼 결정과 근거는 '확정'으로 옮긴 뒤 한 줄(제목·완료일)만 남길 것.")
+
+    handover = _items(lines, "인계")
+    if handover:
+        out.append(f"★ 인계 {len(handover)}건 — {plan.name} '인계' 절을 읽을 것(실패한 접근·버린 대안. 다시 밟지 않는다).")
+
+    waiting = _items(lines, "사용자 실테스트 대기")
     if waiting:
         out.append(f"사용자 실테스트 대기 {len(waiting)}건 — 확인 전 완료 선언 금지:")
-        out += [f"  {l.strip()}" for l in waiting]
+        out += [f"  {item}" for item in waiting]
+
+    unpushed = _unpushed_notice(root)
+    if unpushed:
+        out.append(unpushed)
 
     return "\n".join(out)
 
