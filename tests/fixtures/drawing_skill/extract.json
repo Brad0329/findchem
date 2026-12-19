@@ -1,0 +1,9 @@
+{"pages": [
+  {"file": "PFD/pfd-100.pdf", "page": 1, "image_checked": true, "notes": ["N2 3"]},
+  {"file": "PFD/pfd-100.pdf", "page": 2, "image_checked": true, "unmapped_done": ["u1"]},
+  {"file": "PFD/pfd-100.pdf", "page": 3, "image_checked": true, "unmapped_done": ["u1"],
+   "equipment": [{"tag": "사용시설", "name": "염소 반응시설", "capa": {"value": "0.5㎥", "label": "CAPA'"}, "material": "STS316L+유리"}]},
+  {"file": "PID/pid-100.pdf", "page": 1, "image_checked": true},
+  {"file": "PID/pid-200.pdf", "page": 1, "image_checked": true, "equipment": [{"tag": "TK-401", "capa": "2m3"}]},
+  {"file": "PID/pid-200.pdf", "page": 2, "image_checked": true, "equipment": [{"tag": "TK-401", "capa": "2m3"}]}
+]}

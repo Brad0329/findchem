@@ -23,6 +23,10 @@ if ! command -v python >/dev/null; then
 fi
 python --version
 
+# 1-1) 스킬 스크립트(agent_skills/)와 그 테스트(tests/)가 쓰는 파이썬 패키지. reportlab은 합성 도면 픽스처를 다시 만들 때만 쓴다.
+#    Ubuntu 24.04는 시스템 파이썬에 pip 설치를 막으므로(PEP 668) 플래그가 필요하다.
+python -m pip install --break-system-packages --quiet pytest openpyxl pillow pdfplumber reportlab
+
 # 2) Flutter SDK — 해시가 다르면 sha256sum이 실패해 세션이 뜨지 않는다(받은 실행물을 검증 없이 쓰지 않는다).
 if [ ! -x /opt/flutter/bin/flutter ]; then
   tarball=/tmp/flutter.tar.xz
