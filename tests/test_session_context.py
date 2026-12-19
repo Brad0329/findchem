@@ -112,7 +112,7 @@ def test_끼워_넣은_기능_줄도_항목으로_보고_Phase보다_앞이면_�
     assert "현재 Phase: F-006 APK 받기 페이지" in text
     assert "Phase 2/6 완료" in text          # 괄호 머리말만 있고 굵게가 없는 F-003도 센다
     assert "F-009" in text                   # 머리말 없이 굵게만 있는 줄
-    assert "미완료 4건" in text and "CLAUDE.md '현재 단계'" in text
+    assert "미완료 4건" in text and "plan.md의 목록 순서를 따른다" in text
 
 
 def test_취소선으로_닫은_통과_항목은_대기로_세지_않는다(tmp_path):
@@ -129,6 +129,7 @@ PLAN_AGENT = """# 에이전트 트랙 계획
 
 - [x] **A-001 수용 테스트 설계** — 완료 2026-10-02
 - [ ] **A-002 원격 MCP 시범**
+- [ ] **F-010 서버 중계 `POST /assist/messages`** (master 트랙) — 설명
 """
 
 
@@ -140,7 +141,8 @@ def test_plan_agent가_있으면_그것을_주입한다(tmp_path):
     text = build_context(root)
     assert "work_log/plan_agent.md 요약" in text
     assert "현재 Phase: A-002 원격 MCP 시범" in text
-    assert "Phase 1/2 완료" in text
+    assert "Phase 1/3 완료" in text          # master 트랙 F 번호도 `**F-NNN`으로 시작하면 센다
+    assert "plan_agent.md의 목록 순서를 따른다" in text
     assert "F-006" not in text
 
 

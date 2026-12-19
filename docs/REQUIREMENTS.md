@@ -826,21 +826,21 @@
     `plan_agent.md`에는 이 절을 가리키는 한 줄만 둔다. 버린 대안: 서버 절을 `REQUIREMENTS_AGENT.md`의 A 번호로 나누기 — 한 기능의 정답지가 둘로 갈린다
 - **수용 기준**
   - 서버(테스트: `test/mcp/` — Anthropic 쪽은 가짜 HTTP 클라이언트. **agent 브랜치에서 대조**)
-    - [ ] 허용 출처의 `POST /assist/messages` `{model, messages}` → Anthropic에 보낸 요청의 `x-api-key`가 환경 변수의 키이고, 본문이 공유 조립 함수의 결과와 같다
-    - [ ] 클라이언트가 본문에 `system`·`tools`·`max_tokens`를 넣어 보내도 Anthropic에 가는 본문에는 서버 값이 들어간다(덮어쓰지 못한다)
-    - [ ] Anthropic의 SSE 응답이 바이트 그대로 돌아오고 `content-type: text/event-stream`이다
-    - [ ] `Origin`이 없거나 다르면 403, Anthropic 호출 0회
-    - [ ] `OPTIONS /assist/messages`(허용 출처) → 204 + `access-control-allow-origin`이 그 출처 하나(`*`가 아니다) + `access-control-allow-methods: POST` +
+    - [x] 허용 출처의 `POST /assist/messages` `{model, messages}` → Anthropic에 보낸 요청의 `x-api-key`가 환경 변수의 키이고, 본문이 공유 조립 함수의 결과와 같다
+    - [x] 클라이언트가 본문에 `system`·`tools`·`max_tokens`를 넣어 보내도 Anthropic에 가는 본문에는 서버 값이 들어간다(덮어쓰지 못한다)
+    - [x] Anthropic의 SSE 응답이 바이트 그대로 돌아오고 `content-type: text/event-stream`이다
+    - [x] `Origin`이 없거나 다르면 403, Anthropic 호출 0회
+    - [x] `OPTIONS /assist/messages`(허용 출처) → 204 + `access-control-allow-origin`이 그 출처 하나(`*`가 아니다) + `access-control-allow-methods: POST` +
           `access-control-allow-headers: content-type`
-    - [ ] 허용 출처의 `POST` 응답에는 **상태와 무관하게** `access-control-allow-origin`이 있다 — 200·400·413·429·503·Anthropic 4xx/5xx 각각
+    - [x] 허용 출처의 `POST` 응답에는 **상태와 무관하게** `access-control-allow-origin`이 있다 — 200·400·413·429·503·Anthropic 4xx/5xx 각각
           (없으면 브라우저가 응답을 버려 웹이 '접속 실패'로 오인한다 — 2026-09-16 실측과 같은 함정)
-    - [ ] 환경 변수에 키가 없으면 503 + 로그 한 줄, Anthropic 호출 0회
-    - [ ] 환경 변수에 키가 없어도 `/mcp`의 `tools/list`·`tools/call`은 정상이다
-    - [ ] 모르는 `model` → 400 / `messages`가 없거나 빈 배열 → 400 / 본문 512KB 초과 → 413. 모두 Anthropic 호출 0회
-    - [ ] 1시간 창에 201번째 요청 → 429(Anthropic 호출 0회), 창이 지나면 다시 받는다(시계를 넣어 테스트)
-    - [ ] Anthropic이 4xx·5xx를 주면 같은 상태 코드를 돌려주고 응답 본문에 Anthropic 오류 원문이 없다
-    - [ ] 네 시나리오(성공 / Anthropic 401 / 키 없음 503 / 상한 429)의 응답 헤더·본문·로그 줄을 모아 키 문자열을 찾으면 0건
-    - [ ] 로그 줄에 요청의 질문 문자열이 없다(G7)
+    - [x] 환경 변수에 키가 없으면 503 + 로그 한 줄, Anthropic 호출 0회
+    - [x] 환경 변수에 키가 없어도 `/mcp`의 `tools/list`·`tools/call`은 정상이다
+    - [x] 모르는 `model` → 400 / `messages`가 없거나 빈 배열 → 400 / 본문 512KB 초과 → 413. 모두 Anthropic 호출 0회
+    - [x] 1시간 창에 201번째 요청 → 429(Anthropic 호출 0회), 창이 지나면 다시 받는다(시계를 넣어 테스트)
+    - [x] Anthropic이 4xx·5xx를 주면 같은 상태 코드를 돌려주고 응답 본문에 Anthropic 오류 원문이 없다
+    - [x] 네 시나리오(성공 / Anthropic 401 / 키 없음 503 / 상한 429)의 응답 헤더·본문·로그 줄을 모아 키 문자열을 찾으면 0건
+    - [x] 로그 줄에 요청의 질문 문자열이 없다(G7)
   - 웹(테스트: `test/assist/`·`test/lookup/`·`test/ui/`)
     - [x] 자기 키 없음 + 중계 주소 있음 → 요청이 중계 주소로 가고, 헤더에 `x-api-key`·`anthropic-version`·`anthropic-dangerous-direct-browser-access`가 없고,
           본문은 `{model, messages}`뿐이다
@@ -864,7 +864,8 @@
   - 되돌리기: 워크플로 전환 커밋(⑶)을 되돌리면 옛 방식으로 돌아간다 — 그래서 **옛 키 폐기와 Secret 삭제(⑷)는 사용자 실테스트 통과 뒤에** 한다
 - **범위 밖**: F-007 공공데이터 키 / 앱(APK) / 로그인·사용자별 한도 / 계수의 영구 저장 / `/mcp`에 인증 붙이기
 - **상태**: **진행**(2026-10-12 번호 발급·스펙화, AI 기본값 G1~G11 사용자 확인 "추천대로" 2026-10-12.
-  **⑴ 완료 2026-10-12** — 조립 함수 옮기기·웹 중계 경로. 배포 빌드에 중계 주소가 아직 없어 웹 동작은 종전과 같다. 남은 것 ⑵ 서버 ⑶ 전환 ⑷ 키 교체)
+  **⑴ 완료 2026-10-12** — 조립 함수 옮기기·웹 중계 경로. 배포 빌드에 중계 주소가 아직 없어 웹 동작은 종전과 같다.
+  **⑵ 서버 구현·배포 2026-10-12**(agent 브랜치) — 서버 기준 13개를 `test/mcp/assist_proxy_test.dart`와 대조 2026-12-19. 남은 것 ⑵의 실측 ⑶ 전환 ⑷ 키 교체)
 
 ## 비기능 요구사항
 

@@ -16,8 +16,9 @@ r"""세션이 시작될 때 plan.md의 현재 Phase와 이어 읽을 파일을 �
      못 잡아 "현재 Phase: Phase 007"이라고 말했다 — 진행 중인 F-006~F-008을 건너뛴다
   ② 통과한 실테스트를 `~~…~~ **통과 날짜**`로 남기는 관례라 실제 대기 1건이 "11건"으로 부풀었다
   → 항목 줄은 `(…)` 머리말·`**` 강조를 건너뛰고 `Phase NNN`·`F-NNN`을 받는다. 대기 항목은 `~~`로 시작하면 뺀다.
-  끼워 넣은 기능은 여럿이 동시에 진행 중일 수 있어 "첫 미완료"가 곧 현재라고 단정하지 못한다 —
-  미완료가 둘 이상이면 그 사실과 CLAUDE.md '현재 단계'와 대조하라는 말을 붙인다.
+  끼워 넣은 기능은 여럿이 동시에 진행 중일 수 있다 — 미완료가 둘 이상이면 그 사실과 "목록 순서를 따른다"는 말을 붙인다.
+  그래서 **지금 하는 항목을 미완료 중 맨 앞에 둔다**(2026-12-19 — 종전에는 CLAUDE.md '현재 단계'와 대조하라고 했으나
+  그 절이 낡아 있었고, 진행 상황은 이제 계획 문서에만 쓴다).
 
 **agent 브랜치(2026-10-02~)** — 에이전트 트랙(MCP 서버 + 스킬)은 master와 따로 `agent` 브랜치에서
 `work_log/plan_agent.md`로 계획하고 요구사항은 `A-NNN`으로 센다. 그 파일이 있으면 plan.md 대신 그것을
@@ -94,7 +95,7 @@ def build_context(root: Path) -> str:
         out.append(f"현재 Phase: {current.group(2)}{current.group(3).replace('**', '')}")
         if len(open_items) > 1:
             out.append(f"  (미완료 {len(open_items)}건 — 끼워 넣은 기능이 여럿 진행 중일 수 있다. "
-                       "어느 것이 지금 차례인지는 CLAUDE.md '현재 단계'와 대조할 것)")
+                       f"지금 차례는 {plan.name}의 목록 순서를 따른다)")
         num = PHASE_NUMBER.search(current.group(2))
         log = root / "work_log" / f"Phase_{num.group(1)}.md" if num else None
         if log is not None and log.exists():
