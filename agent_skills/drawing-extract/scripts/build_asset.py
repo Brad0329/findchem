@@ -470,6 +470,39 @@ def model_page(m, where):
     return specs, streams
 
 
+WORD_TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣.%]{2,}")
+REWORDED_RATIO, REWORDED_MIN = 0.8, 3  # 메모의 낱말 3개 이상 중 80%가 이미 읽은 글에 있으면 풀어 쓴 것으로 보고 알린다(빼지는 않는다)
+
+
+def page_texts(o):
+    """scan.json 한 쪽에서 글자로 읽은 글 전부."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k not in ("file", "image", "why", "kind", "text_layer"):
+                yield from page_texts(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from page_texts(v)
+    elif isinstance(o, str):
+        yield o
+
+
+def sort_model_notes(page, notes):
+    """모델이 적은 메모 → (넣을 것, 글자로 읽은 메모와 똑같아 뺀 것, 이미 읽은 글을 풀어 쓴 듯한 것 — 넣되 알린다)."""
+    same = {squash(x["raw"]) for x in page["notes"]}
+    seen = squash(" ".join(page_texts(page)))
+    keep, dropped, reworded = [], [], []
+    for t in map(str, notes):
+        if squash(t) in same:
+            dropped.append(t)
+            continue
+        keep.append(t)
+        words = [squash(w) for w in WORD_TOKEN_RE.findall(t)]
+        if len(words) >= REWORDED_MIN and sum(w in seen for w in words) >= REWORDED_RATIO * len(words):
+            reworded.append(t)
+    return keep, dropped, reworded
+
+
 # ── 자산 ──
 
 def merge_equipment(instances, conflicts):
@@ -734,7 +767,7 @@ def build_asset(scan, extract, site, date, doc):
         model[at] = m
     sha = {f["file"]: f["sha256"] for f in scan["files"]}
     asset = {"schema_version": 1, "generated_at": date, "site": {"name": site.strip(), "source_folder": scan["site_root"]}, "counts": {},
-             "drawings": [], "equipment": [], "streams": [], "lines": [], "notes": [], "conflicts": [], "unmapped": []}
+             "drawings": [], "equipment": [], "streams": [], "lines": [], "notes": [], "conflicts": [], "unmapped": [], "_notes_dropped": [], "_notes_reworded": []}
     instances = []
     for n, p in enumerate(pages, 1):
         did, m = f"d{n}", model.get((p["file"], p["page"]), {})
@@ -782,8 +815,11 @@ def build_asset(scan, extract, site, date, doc):
             asset["lines"].append({"drawing": did, "size_raw": str(t), "size": text_cell(str(t), {**here, "kind": "model"})})
         for x in p["notes"]:
             asset["notes"].append({"drawing": did, "text": text_cell(x["raw"], {**here, "bbox": x["bbox"]}, None, x.get("suspect"))})
-        for t in m.get("notes", []):
-            asset["notes"].append({"drawing": did, "text": text_cell(str(t), {**here, "kind": "model"})})
+        keep, dropped, reworded = sort_model_notes(p, m.get("notes", []))
+        asset["_notes_dropped"] += [f"{where}: {t}" for t in dropped]
+        asset["_notes_reworded"] += [f"{where}: {t}" for t in reworded]
+        for t in keep:
+            asset["notes"].append({"drawing": did, "text": text_cell(t, {**here, "kind": "model"})})
         done = set(m.get("unmapped_done", []))
         if bad := done - {u["id"] for u in p["unmapped"]}:
             raise BuildError(f"extract.json {where}의 unmapped_done에 없는 번호: {', '.join(sorted(bad))}")
@@ -932,6 +968,11 @@ def build_command(scan_path, extract_path, site, date, folder, xlsx):
         out += listing(f"⚠ 읽지 못한 PDF {len(errors)}개(자산에 없다)", errors)
     if asset["unmapped"]:
         out += listing(f"⚠ 알아보지 못하고 남은 것 {len(asset['unmapped'])}건", [f"{name[u['drawing']]} {u['id']}: {u['why']}" for u in asset["unmapped"]], 1000)
+    if asset["_notes_dropped"]:
+        out.append(f"글자로 이미 읽은 메모 {len(asset['_notes_dropped'])}건은 다시 넣지 않았다")
+    if asset["_notes_reworded"]:
+        out += listing(f"⚠ 이미 읽은 글을 풀어 쓴 듯한 메모 {len(asset['_notes_reworded'])}건 — 새로 본 글이 없으면 extract.json에서 지우고 다시 build한다",
+                       asset["_notes_reworded"])
     if unseen := [name[x["id"]] for x in asset["drawings"] if not x["image_checked"]]:
         out += listing(f"⚠ 그림을 확인하지 않은 쪽 {len(unseen)}쪽(선으로 그린 글자를 놓쳤을 수 있다)", unseen, 1000)
     if changed:

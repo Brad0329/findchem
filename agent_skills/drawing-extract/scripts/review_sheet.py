@@ -98,6 +98,13 @@ def question(cell, n):
     return f"{why}{note} ({rules}){many} {EXPLAIN[first][1]}"
 
 
+def asked_alone(item, proposed):
+    """후보만 있고 하나로 정하지 못한 물질 칸은 설비마다 묻는다 — 같은 도면의 설비라도 다루는 물질은 다르다. 태그 하나를 펼친 설비끼리는 함께."""
+    if item["field"] == "substances" and proposed is None:
+        return item["owner"].get("expanded_from") or item["owner"]["key"]
+    return None
+
+
 def review_rows(asset):
     """확인필요 칸을 이유와 원문이 같은 것끼리 한 행으로. 이미 판정한 칸은 뒤에 따로(현재 값을 미리 적어 둔다)."""
     todo, done = {}, {}
@@ -107,9 +114,10 @@ def review_rows(asset):
             # note까지 같아야 같은 이유다 — 복사 의심의 두 설비(서로를 가리킨다)를 묶으면 판정 하나가 둘 다 덮는다
             # 물질별 양은 물질이 다르면 따로 묻는다
             what = cell.get("label_raw") if field == "amount" else None
-            todo.setdefault((kind, field, what, cell["raw"], tuple(codes(cell)), cell.get("note"), fmt(cell)), []).append(item)
+            todo.setdefault((kind, field, what, cell["raw"], tuple(codes(cell)), cell.get("note"), fmt(cell),
+                             asked_alone(item, cell["value"])), []).append(item)
         elif o := cell.get("_override"):
-            done.setdefault((kind, field, cell["raw"], o["raw"], o.get("reason", "")), []).append(item)
+            done.setdefault((kind, field, cell["raw"], o["raw"], o.get("reason", ""), asked_alone(item, o["from"].get("value"))), []).append(item)
     return list(todo.values()), list(done.values())
 
 

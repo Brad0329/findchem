@@ -618,7 +618,7 @@ def test_as_printed_keeps_the_word(built, scan_dir):
 
 def test_unreadable_and_reason_only_judgements_are_returned(built, scan_dir):
     judge(built, "SP-104", "용량", "작은 쪽이 맞을 듯")
-    judge(built, "RX-201 (혼합 반응기)", "흐름표 물질", "맞음")  # 후보가 여럿이라 무엇이 맞는지 모른다
+    judge(built, "RX-201\n(혼합 반응기)", "흐름표 물질", "맞음")  # 후보가 여럿이라 무엇이 맞는지 모른다
     judge(built, "VT-204", "용량", reason="이유만")
     out = ba.apply_command(built, None, "t")
     assert out.splitlines()[0] == "반영 0건(값 변경 0 / 확인만 0) · 해석 불가 2건 · 값 없이 이유만 1건 · 키 없음 0건"
@@ -916,3 +916,52 @@ def test_summary(built, scan_dir, tmp_path):
     assert next(d for d in s["drawings"] if d["dwg_no"]["value"] == "PID-100")["line_sizes"] == ['1/2"', "25A"]
     with pytest.raises(ba.BuildError, match="작업 폴더"):
         ba.summary_command(built, built / "하위" / "summary.json")
+
+
+# ── 사업장 C claude.ai 실측(2026-12-20)에서 나온 결함의 재현 ──
+
+def page_of_extract(x, file, no):
+    m = next((m for m in x["pages"] if (m["file"], m["page"]) == (file, no)), None)
+    if m is None:
+        m = {"file": file, "page": no, "image_checked": True}
+        x["pages"].append(m)
+    return m
+
+
+def test_substance_candidates_are_asked_per_equipment(scan, extract):
+    """후보만 있는 물질 칸을 원문이 같다고 묶으면 판정 하나가 다른 물질을 다루는 설비까지 확정한다."""
+    a = ba.build_asset(copy.deepcopy(scan), extract, SITE, "2026-12-19", no_overrides())[0]
+    did = eq(a, "RX-201")["drawings"][0]
+    d = next(d for d in a["drawings"] if d["id"] == did)
+    x = copy.deepcopy(extract)
+    page_of_extract(x, d["file"], d["page"]).setdefault("equipment", []).extend([{"tag": "이송펌프"}, {"tag": "ZZ-01,02"}])
+
+    def groups(doc, done):
+        got = ba.build_asset(copy.deepcopy(scan), x, SITE, "2026-12-19", doc)[0]
+        return [sorted(i["owner"]["key"] for i in g) for g in rs.review_rows(got)[done] if g[0]["field"] == "substances"], got
+
+    rows, got = groups(no_overrides(), 0)
+    assert ["RX-201"] in rows and ["이송펌프"] in rows
+    assert ["ZZ-01", "ZZ-02"] in rows  # 태그 하나를 펼친 설비는 한 번만 묻는다
+    doc = no_overrides()
+    for tag in ("RX-201", "이송펌프"):
+        doc["overrides"].append({"key": f"equipment|{tag}|substances|0", "from": ba.snapshot(eq(got, tag)["substances"][0]), "to": {"value": "자일렌"},
+                                 "raw": "자일렌", "via": "excel", "at": "t"})
+    rows, _ = groups(doc, 1)
+    assert ["RX-201"] in rows and ["이송펌프"] in rows  # 판정이 같아도 다시 만든 검토표에서 한 행이 되지 않는다
+
+
+def test_model_notes_already_read_as_text(scan, extract, scan_dir, tmp_path):
+    """글자로 이미 읽은 글을 모델이 다시 적으면 확인할 행만 는다. 똑같은 글은 건수를 남기고 빼고, 풀어 쓴 글은 남기되 알린다."""
+    n, p, raw = next((n, p, x["raw"]) for n, p in enumerate(scan["pages"], 1) for x in p["notes"] if len(x["raw"].split()) >= 4)
+    reworded = "요약: " + " / ".join(reversed(raw.split()))
+    x = copy.deepcopy(extract)
+    page_of_extract(x, p["file"], p["page"])["notes"] = [raw.replace(" ", "  "), reworded, "새로 본 글 S.P= 0.7MPaG"]
+    a = ba.build_asset(copy.deepcopy(scan), x, SITE, "2026-12-19", no_overrides())[0]
+    mine = [c["text"]["raw"] for c in a["notes"] if c["drawing"] == f"d{n}" and c["text"]["source"]["kind"] == "model"]
+    assert mine == [reworded, "새로 본 글 S.P= 0.7MPaG"]
+    path = tmp_path / "extract.json"
+    path.write_text(json.dumps(x, ensure_ascii=False), encoding="utf-8")
+    out = ba.build_command(scan_dir / "scan.json", path, SITE, "2026-12-19", tmp_path / "FindChem", False)
+    assert "글자로 이미 읽은 메모 1건은 다시 넣지 않았다" in out
+    assert "이미 읽은 글을 풀어 쓴 듯한 메모 1건" in out and reworded[:20] in out and "S.P=" not in out
