@@ -37,7 +37,7 @@ RULES = {
 }
 EQUIPMENT_FIELDS = ["name", "type", "capacity_m3", "charge_kg", "size", "material", "op_press_mpa", "design_press_mpa", "op_temp_c", "design_temp_c",
                     "motor", "discharge_flow", "discharge_press"]
-STREAM_FIELDS = ["phase_operating", "conc", "flow", "temp", "press"]
+STREAM_FIELDS = ["phase_operating", "conc", "flow", "temp", "press", "volume"]
 TITLE_FIELDS = ["dwg_no", "title", "process", "company", "date", "rev"]
 MODEL_EQUIPMENT_KEYS = ["type", "capa", "size", "material", "op_dp", "ot_dt", "motor", "discharge_flow", "discharge_press"]
 
@@ -158,6 +158,17 @@ def parse_amount(text, unit=None):
     parts = {k: _tidy(v) if k != "qualifier" else v for k, v in got[0].items()}
     unit = got[1] or unit
     return {**parts, **({"unit": unit} if unit else {})}, got[2]
+
+
+def parse_volume(text, label=""):
+    """흐름표의 부피 — 용량과 같은 단위 규칙(G4). 단위는 값에 없으면 항목 이름의 괄호에서. 어디에도 없으면 정하지 않는다."""
+    if (b := blank_or_word(text)) is not None:
+        return {**b[0], "unit": "m3"}, b[1]
+    got = parse_number(text)
+    unit = (got[1] or (m[1].strip() if (m := re.search(r"\(([^)]*)\)", label)) else "")).lower() if got else ""
+    if unit not in VOLUME:
+        return {"value": None, "unit": "m3"}, ["unparsed"]
+    return {**scaled(got[0], VOLUME[unit]), "unit": "m3"}, got[2]
 
 
 def parse_conc(text):
@@ -420,6 +431,7 @@ def stream_of(s, did, page_no, kind):
                 flag(x, "unit_ambiguous", "표에 단위가 여럿: " + ", ".join(s["unit_candidates"]))
     out["basis"] = out["flow"].get("unit") or next((x["amount"]["unit"] for x in subs if x["amount"].get("unit")), None)
     out["temp"], out["press"] = cell("temp", parse_temp), cell("press", lambda t: parse_pressure(t, (c["press"].get("label") or "")))
+    out["volume"] = cell("volume", lambda t: parse_volume(t, (c["volume"].get("label") or "")))
     return out
 
 
@@ -461,10 +473,10 @@ def model_page(m, where):
         specs.append({"tag": {"raw": str(e["tag"])}, "name": {"raw": str(e["name"])} if e.get("name") else None,
                       "fields": {k: val(e[k]) for k in MODEL_EQUIPMENT_KEYS if e.get(k)}})
     for s in m.get("streams", []):
-        check(s, ["no", "phase", "substance", "substances", "conc", "flow", "flow_unit", "temp", "press"], "streams")
+        check(s, ["no", "phase", "substance", "substances", "conc", "flow", "flow_unit", "temp", "press", "volume"], "streams")
         if s.get("no") in (None, ""):
             raise BuildError(f"extract.json {where}의 흐름에 no가 없다")
-        streams.append({"no": str(s["no"]), "cells": {k: {"raw": str(s[k])} for k in ("phase", "substance", "conc", "flow", "temp", "press") if s.get(k) not in (None, "")},
+        streams.append({"no": str(s["no"]), "cells": {k: {"raw": str(s[k])} for k in ("phase", "substance", "conc", "flow", "temp", "press", "volume") if s.get(k) not in (None, "")},
                         "units": {"flow": s["flow_unit"]} if s.get("flow_unit") else {},
                         "substances": [{"name": str(x["name"]), "raw": str(x.get("amount") or "?")} for x in s.get("substances", [])]})
     return specs, streams
@@ -658,7 +670,8 @@ def iter_cells(asset):
     for s in asset["streams"]:
         head = f"streams|{where[s['drawing']]}|{s['key']}"
         for f in STREAM_FIELDS:
-            yield f"{head}|{f}", s[f], "stream", s, f
+            if f in s:  # volume 칸이 생기기 전(2026-12-20)에 만든 자산에는 없다
+                yield f"{head}|{f}", s[f], "stream", s, f
         for i, x in enumerate(s["substances"]):
             yield f"{head}|substances|{i}|name", x["name"], "stream", s, "substance_name"
             yield f"{head}|substances|{i}|amount", x["amount"], "stream", s, "amount"
@@ -988,7 +1001,7 @@ def build_command(scan_path, extract_path, site, date, folder, xlsx):
 
 # ── 사람 판정 ──
 
-NUMERIC = {"capacity_m3", "charge_kg", "op_press_mpa", "design_press_mpa", "op_temp_c", "design_temp_c", "conc", "flow", "temp", "press", "amount"}
+NUMERIC = {"capacity_m3", "charge_kg", "op_press_mpa", "design_press_mpa", "op_temp_c", "design_temp_c", "conc", "flow", "temp", "press", "volume", "amount"}
 
 
 def parse_human(text, field, cell):
@@ -1019,6 +1032,9 @@ def parse_human(text, field, cell):
     elif field in ("op_press_mpa", "design_press_mpa", "press"):
         parts, why = parse_pressure(text, "(MPa)")
         why = [w for w in why if w != "gauge"]
+        ok = True
+    elif field == "volume":
+        parts, why = parse_volume(text, "(m3)")
         ok = True
     elif field in ("op_temp_c", "design_temp_c", "temp"):
         parts, why = parse_temp(text)
@@ -1125,7 +1141,8 @@ def summary_command(folder, out_path):
                        "substances": [v(c) for c in e["substances"]], "flags": e["flags"], "drawings": e["drawings"]} for e in asset["equipment"]],
         "streams": [{"drawing": s["drawing"], "no": s["no"], "phase_operating": v(s["phase_operating"]), "phase_a004": s["phase_a004"],
                      "substances": [{"name": v(x["name"]), "amount": v(x["amount"])} for x in s["substances"]],
-                     **{f: v(s[f]) for f in ("conc", "flow", "temp", "press")}} for s in asset["streams"]]}
+                     **{f: v(s[f]) for f in ("conc", "flow", "temp", "press")},
+                     **({"volume": v(s["volume"])} if "volume" in s and not is_empty(s["volume"]) else {})} for s in asset["streams"]]}
     data = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
     out_path.write_text(data, encoding="utf-8")
     return (f"요약본 {len(data.encode('utf-8')):,}바이트 · 도면 {len(result['drawings'])} · 설비 {len(result['equipment'])} · 흐름 {len(result['streams'])}"

@@ -180,7 +180,7 @@
   `company`는 표제란 원문 — 업체 제작도는 `site.name`과 다를 수 있고 충돌로 보지 않는다) /
   `equipment[]` = `{key, tag, tag_raw[], expanded_from?, name, type, capa_kind: 부피|질량|동력|유량|없음, capacity_m3, charge_kg(value = {each, count, total}), size, material, op_press_mpa, design_press_mpa,
   op_temp_c, design_temp_c, motor, discharge_flow, discharge_press, substances[], geometry_check?: {volume_m3, ratio, in_range}, flags[]: 복사 의심|태그 중복|크기 계산 범위 밖, drawings[]}` /
-  `streams[]` = `{key, drawing, no, phase_operating, phase_a004, substances[{name, amount}], conc, flow, temp, press, basis}` /
+  `streams[]` = `{key, drawing, no, phase_operating, phase_a004, substances[{name, amount}], conc, flow, temp, press, volume, basis}`(`volume` = 흐름표의 부피 행, m3 — 설비 용량과 합치지 않는다. 2026-12-20 전에 만든 자산에는 없다) /
   `lines[]` = `{drawing, size_raw, line_no_raw?, size}` / `notes[]` = `{drawing, text}` / `conflicts[]` = `{kind: 값 불일치|복사 의심|태그 중복, subject, field, values[{raw, source}], keys[](걸린 칸 키)}` /
   `unmapped[]` = `{drawing, id, why, raw}`(모델이 처리하지 못하고 남은 것)
   - 같은 실린더를 한 도면은 kg, 다른 도면은 m³로 적으면 충돌이 아니라 다른 성질이다 — `charge_kg`와 `capacity_m3`에 둘 다 둔다(2026-12-19 실측에서 확인)
@@ -198,7 +198,7 @@
 - **요약본(MCP 서식 도구 입력) — 파일로 두지 않는 세 번째 모양** (REQUIREMENTS_AGENT A-011 G1): `summary` 명령이 작업 공간에 만든다(`FindChem/`에 두지 않는다 — 언제든 자산에서 다시 만든다).
   `{schema_version: 1, asset_generated_at, overrides_applied, needs_review_cells, drawings[{id, kind, dwg_no, process, line_sizes[]}], equipment[], streams[]}` —
   `equipment[]` = `{tag, name, type, capa_kind, capacity_m3, charge_kg?, op_press_mpa, design_press_mpa, op_temp_c, design_temp_c, substances[], flags[], drawings[](id)}`,
-  `streams[]` = `{drawing(id), no, phase_operating, phase_a004, substances[{name, amount}], conc, flow, temp, press}`. 도면을 번호가 아니라 id로 가리키는 이유: 도면번호를 못 찾은 도면이 있다.
+  `streams[]` = `{drawing(id), no, phase_operating, phase_a004, substances[{name, amount}], conc, flow, temp, press, volume?}`(`volume`은 값이 적힌 흐름에만). 도면을 번호가 아니라 id로 가리키는 이유: 도면번호를 못 찾은 도면이 있다.
   값 하나 = `{value, value_max?, qualifier?, unit?, candidates?, status}`만(원문·위치·메모·파일 경로·sha256 없음). **회사 이름도 없다** — 서식 칸 계산에 쓰이지 않는다.
   확인필요 값도 상태와 함께 그대로 보낸다(서버가 확정처럼 쓰지 않게). 서버는 저장하지 않는다.
   버린 대안: 자산 통째(119쪽에 1.3MB라 도구 인자로 못 옮긴다), 요약본을 네 번째 고정 파일로(자산과 두 원본이 된다)
@@ -209,7 +209,7 @@
 ## 변경 이력 (최신이 위)
 | 날짜 | 변경안 (무엇을, 왜, 영향 범위) | 사용자 확인 | 반영 커밋 |
 |---|---|---|---|
-| 2026-12-20 | **A-011 흐름에 부피 칸 추가(변경안)** — 자산 `streams[]`와 요약본 `streams[]`에 `volume`(칸 모양, 단위 m3) 하나. 왜: 흐름표에 `Volume(m³)` 행이 있는 사업장이 있는데(C, 흐름 4개) 담을 칸이 없어 흐름과 떨어진 원문으로만 남는다. 항목 이름 `Volume`·`부피`·`체적`을 읽고, 해석은 용량과 같은 규칙(G4), 칸 키 `streams\|<경로>#<쪽>\|<흐름번호>\|volume`. 설비 용량(`capacity_m3`)과는 합치지 않는다 — 배치당 부피인지 용기 크기인지 도면만으로는 모른다. 영향 범위: 스킬 스크립트·합성 픽스처, 필드 추가라 `schema_version` 1 유지, 옛 자산은 다시 뽑으면 된다, 서버·앱·번들 변경 없음. 되돌리기 = 커밋 되돌리기. 버린 대안: 메모로 둔다(뒤 단계가 값으로 못 쓴다), 설비 용량 칸에 넣는다(뜻이 다를 수 있다) | ⏳ 확인 대기 | - |
+| 2026-12-20 | **A-011 흐름에 부피 칸 추가** — 자산 `streams[]`와 요약본 `streams[]`에 `volume`(칸 모양, 단위 m3) 하나. 왜: 흐름표에 `Volume(m³)` 행이 있는 사업장이 있는데(C, 흐름 4개) 담을 칸이 없어 흐름과 떨어진 원문으로만 남는다. 항목 이름 `Volume`·`부피`·`체적`을 읽고, 해석은 용량과 같은 규칙(G4), 칸 키 `streams\|<경로>#<쪽>\|<흐름번호>\|volume`. 설비 용량(`capacity_m3`)과는 합치지 않는다 — 배치당 부피인지 용기 크기인지 도면만으로는 모른다. 영향 범위: 스킬 스크립트·합성 픽스처, 필드 추가라 `schema_version` 1 유지, 옛 자산은 다시 뽑으면 된다, 서버·앱·번들 변경 없음. 되돌리기 = 커밋 되돌리기. 버린 대안: 메모로 둔다(뒤 단계가 값으로 못 쓴다), 설비 용량 칸에 넣는다(뜻이 다를 수 있다). 이 칸이 없는 옛 자산을 읽어도 멈추지 않는다(테스트) | ✅ (2026-12-20 사용자 "부피 칸 추가") | 이 커밋 |
 | 2026-12-19 | **A-011 형식 보완 + 확정**(칸 `label_raw`·`other_sources`·`review`·범위 표기, 칸 키를 순번 id에서 상대 경로로, 보정 `from`에 원문, 요약본에서 회사 이름 제외). 만든 자산이 아직 없어 옛 파일 영향 없음 | ✅ (2026-12-19 사용자 "권고안대로") | 이 커밋 |
 | 2026-10-27 | **A-011 사업장 도면 자산 JSON + 보정 기록 파일 신설**. 영향 범위: 저장소 밖 새 파일 2개(사업장 Drive), 저장소에는 스킬·합성 픽스처만. 번들·저장본·앱 로딩 경로·서버 변경 없음 | ✅ (2026-12-19, 위 보완과 함께) | 이 커밋 |
 | 2026-10-20 | **A-010 원문 저장을 원천별 압축 묶음으로** — `raw/kosha/*.xml`·`raw/ghs/*.json`(응답마다 파일 하나) → `raw/kosha.json.gz`·`raw/ghs.json.gz`(요청 이름 → 응답 원문 글자, 키 정렬). 이유: 별표 2 확장(CAS 103 → 약 1,550)으로 파일 약 7,500개·50MB가 된다. 영향 범위: 수집기(쓰기)·생성기(읽기)·테스트, 생성물 형식 무변경. 기존 515개는 옮긴 뒤 생성물이 옮기기 전과 같은 바이트인지 확인하고 지운다. 위험노출수준 원천(`raw/exposure/`)은 파일 그대로(작고, AIHA는 원형 유지). 되돌리기 = 이 커밋 되돌리기 | ✅ (2026-10-20 사용자 "원천별 압축 묶음") | - |

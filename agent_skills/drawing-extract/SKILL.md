@@ -18,7 +18,7 @@ description: 사업장이 준 도면 PDF(공정흐름도 PFD, 배관계장도 P&
    대화에 올라온 파일이면 올라온 폴더를 그대로 사업장 폴더로 쓰고 읽을 파일만 하나씩 적는다.
    작업 폴더에 `scan.json`과 쪽마다 그림 `img/pNNN.png`가 생긴다. 작업 폴더는 사업장 폴더 밖에 둔다.
 3. **그림 확인** — **모든 쪽**의 그림을 하나씩 본다(글자 층이 `full`인 쪽도 — 선으로 그린 글자는 스크립트가 못 본다). 쪽마다 `extract.json`에 적는다:
-   - `unmapped`에 남은 것(태그 없는 명세, 못 알아본 표) → 해당하는 칸에 옮기고 그 번호를 `unmapped_done`에. 옮길 칸이 없는 표(투입 비율표 등)는
+   - `unmapped`에 남은 것(태그 없는 명세, 못 알아본 표) → 해당하는 칸에 옮기고 그 번호를 `unmapped_done`에. 옮길 칸이 없는 표(투입 비율표 등)와 여러 흐름에 걸쳐 값이 하나뿐인 행은
      `notes`에 옮기지 말고 **그대로 남겨 둔다** — 원문이 표의 줄과 칸이 나뉜 채 자산에 남는다. 문장으로 풀면 어느 값이 어느 항목의 것인지 사라진다
    - 그림에는 있는데 `scan.json`에 없는 글자(선으로 그린 운전 메모ㆍ크기 등) → `notes` 또는 그 설비의 칸에
    - 글자 층이 `none`ㆍ`partial`인 쪽 → 명세표ㆍ흐름표ㆍ표제란을 그림에서 옮긴다
@@ -50,12 +50,13 @@ description: 사업장이 준 도면 PDF(공정흐름도 PFD, 배관계장도 P&
    "equipment": [{"tag": "TK-101", "name": "저장탱크", "capa": {"value": "0.5㎥", "label": "CAPA'"}, "size": "φ600 x 1700H", "material": "STS316L",
                   "type": "…", "op_dp": {"value": "0.1 / 0.3", "label": "OP/DP(MPa)"}, "ot_dt": {"value": "60 / 80", "label": "OT/DT(℃)"},
                   "motor": "…", "discharge_flow": "…", "discharge_press": "…"}],
-   "streams": [{"no": 1, "phase": "액체", "substance": "톨루엔", "conc": "100%", "flow": "12", "flow_unit": "kg/min", "temp": "ATM", "press": "0.1MPa",
+   "streams": [{"no": 1, "phase": "액체", "substance": "톨루엔", "conc": "100%", "flow": "12", "flow_unit": "kg/min", "temp": "ATM", "press": "0.1MPa", "volume": "0.2㎥",
                 "substances": [{"name": "자일렌", "amount": "18.5"}]}],
    "lines": ["25A"], "notes": ["N2 공급압력 5kgf/cm2"]}
 ]}
 ```
 `file`ㆍ`page`는 `scan.json`과 같게 쓴다. 있는 칸만 적는다. 위에 없는 칸 이름은 스크립트가 거부한다. `label`은 도면에 적힌 항목 이름이다(단위ㆍ순서를 여기서 읽는다).
+흐름의 `volume`은 흐름표에 부피(`Volume`) 행이 있을 때만, 단위까지 적는다(단위가 항목 이름에 있으면 값 뒤에 붙인다). 설비 용량과 섞지 않는다.
 물질이 하나면 `substance`+`conc`, 물질마다 양이 적힌 표면 `substances`를 쓴다.
 
 ## 판정 반영 ("판정 적었어, 반영해 줘")

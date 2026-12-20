@@ -951,6 +951,83 @@ def test_substance_candidates_are_asked_per_equipment(scan, extract):
     assert ["RX-201"] in rows and ["이송펌프"] in rows  # 판정이 같아도 다시 만든 검토표에서 한 행이 되지 않는다
 
 
+def flow_table(label, values):
+    xs = [60 + 40 * i for i in range(len(values))]
+    ph = [phrase("흐름번호", 0, 0, 40)] + [phrase(str(i + 1), x, 0) for i, x in enumerate(xs)] \
+        + [phrase("온도", 0, 14, 40)] + [phrase("25", x, 14) for x in xs] + [phrase(label, 0, 28, 40)] + [phrase(v, x, 28) for x, v in zip(xs, values)]
+    unmapped = []
+    return sd.find_streams(ph, set(), unmapped)[0], unmapped
+
+
+def test_volume_row_belongs_to_each_stream():
+    got, unmapped = flow_table("Volume(m³)", ["0.05", "-", "0.2"])
+    assert not unmapped
+    cells = [ba.stream_of(s, "d1", 1, "text")["volume"] for s in got]
+    assert [(c["value"], c["raw"], c["status"]) for c in cells] == [(0.05, "0.05", "확정"), (None, "-", "자료없음"), (0.2, "0.2", "확정")]
+    assert cells[0]["unit"] == "m3" and cells[0]["label_raw"] == "Volume(m³)"
+    c = ba.stream_of(flow_table("부피(L)", ["50"])[0][0], "d1", 1, "text")["volume"]
+    assert (c["value"], c["unit"], c["factor"]) == (0.05, "m3", 0.001)
+    c = ba.stream_of(flow_table("체적", ["50"])[0][0], "d1", 1, "text")["volume"]
+    assert (c["value"], c["status"]) == (None, "확인필요")  # 단위가 없으면 정하지 않는다
+    for label in ("Volume flow(m³)", "Volume(m³/h)", "부피유량"):  # 유량은 부피가 아니다
+        got, unmapped = flow_table(label, ["0.05"])
+        assert "volume" not in got[0]["cells"], label
+        assert unmapped or got[0]["cells"].get("flow"), label
+
+
+@pytest.mark.parametrize("label", ["Volume(㎥)", "온도(℃)", "압력(MPa)"])
+def test_one_value_across_all_streams_is_not_given_to_one_stream(label):
+    """여러 흐름에 걸친 합친 칸(반응 설비 전체의 값)을 글자가 가까운 흐름 하나의 확정 값으로 만들지 않는다(사업장 A)."""
+    def table(values):
+        ph = [phrase("흐름번호", 0, 0, 40)] + [phrase(str(i + 1), 60 + 40 * i, 0) for i in range(4)] \
+            + [phrase("농도", 0, 14, 40)] + [phrase("99", 60 + 40 * i, 14) for i in range(4)] \
+            + [phrase(label, 0, 28, 40)] + [phrase(v, 60 + 40 * i, 28) for i, v in values]
+        unmapped = []
+        return [set(s["cells"]) - {"conc"} for s in sd.find_streams(ph, set(), unmapped)[0]], [u["raw"] for u in unmapped]
+
+    assert table([(0, "0.48"), (3, "* 반응 특징")]) == ([set()] * 4, [f"{label} | 0.48 | * 반응 특징"])
+    got, unmapped = table([(0, "0.2"), (1, "0.2"), (3, "-")])  # 흐름 하나의 칸만 빈 표는 그대로 흐름에
+    assert [len(g) for g in got] == [1, 1, 0, 1] and not unmapped
+
+
+def test_volume_goes_through_review_and_summary(scan, extract, scan_dir, tmp_path):
+    x = copy.deepcopy(extract)
+    d = next(p for p in scan["pages"] if p["file"].endswith("pfd-100.pdf") and p["page"] == 2)
+    page_of_extract(x, d["file"], 2)["streams"] = [{"no": 2, "volume": "0.2㎥"}]
+    path, folder = tmp_path / "extract.json", tmp_path / "FindChem"
+    path.write_text(json.dumps(x, ensure_ascii=False), encoding="utf-8")
+
+    def build():
+        ba.build_command(scan_dir / "scan.json", path, SITE, "2026-12-19", folder, True)
+        a = read_asset(folder)
+        return a, stream(a, "PFD-200", 2)["volume"]
+
+    a, c = build()
+    assert (c["value"], c["status"]) == (0.2, "확인필요")  # 모델이 읽은 값
+    assert stream(a, "PFD-200", 1)["volume"]["status"] == "자료없음"
+    ws = load_workbook(folder / ba.REVIEW)["흐름"]
+    col = [h.value for h in ws[1]].index("부피")
+    assert [r[col] for r in ws.iter_rows(min_row=2, values_only=True) if r[col]] == ["0.2 m³"]
+    assert len(judge(folder, "흐름 2", "부피", "180L", "명판 확인")) == 1
+    ba.apply_command(folder, None, "t")
+    assert (build()[1]["value"], build()[1]["status"]) == (0.18, "확정")
+    ba.summary_command(folder, tmp_path / "s.json")
+    got = [s.get("volume") for s in json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))["streams"]]
+    assert [g for g in got if g] == [{"value": 0.18, "unit": "m3", "status": "확정"}]
+
+
+def test_asset_made_before_the_volume_cell_still_works(built, scan_dir, tmp_path):
+    a = read_asset(built)
+    for s in a["streams"]:
+        s.pop("volume", None)
+    (built / ba.ASSET).write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+    ba.summary_command(built, tmp_path / "s.json")
+    judge(built, "흐름 1~8", "온도", 25)
+    assert ba.apply_command(built, None, "t").startswith("반영 8건")
+    rebuild(built, scan_dir)
+    assert all(s["volume"]["status"] == "자료없음" for s in read_asset(built)["streams"])
+
+
 def test_model_notes_already_read_as_text(scan, extract, scan_dir, tmp_path):
     """글자로 이미 읽은 글을 모델이 다시 적으면 확인할 행만 는다. 똑같은 글은 건수를 남기고 빼고, 풀어 쓴 글은 남기되 알린다."""
     n, p, raw = next((n, p, x["raw"]) for n, p in enumerate(scan["pages"], 1) for x in p["notes"] if len(x["raw"].split()) >= 4)

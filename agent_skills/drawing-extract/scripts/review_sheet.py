@@ -8,7 +8,7 @@ from __future__ import annotations
 import io
 from pathlib import Path
 
-from build_asset import CHECK, EQUIPMENT_FIELDS, RULES, codes, iter_cells
+from build_asset import CHECK, EQUIPMENT_FIELDS, RULES, STREAM_FIELDS, codes, iter_cells
 
 HEADERS = ["번호", "도면", "대상", "도면 표기", "도면 원문", "AI 판단", "사용자 확정 값", "확정 이유(선택)", "AI 판단의 이유 및 확인할 것", "칸 수", "원문 조각", "칸 키"]
 WIDTHS = [7, 12, 20, 18, 20, 22, 18, 28, 60, 6, 50, 10]
@@ -18,7 +18,7 @@ MAX_PIECES = 3     # 원문 조각은 도면 3장까지 이어 붙인다(넘으�
 
 KOR = {"name": "설비명", "type": "형식", "capacity_m3": "용량", "charge_kg": "충전량", "size": "크기", "material": "재질", "op_press_mpa": "운전 압력",
        "design_press_mpa": "설계 압력", "op_temp_c": "운전 온도", "design_temp_c": "설계 온도", "motor": "동력", "discharge_flow": "토출 유량",
-       "discharge_press": "토출 압력", "substances": "물질", "phase_operating": "상", "conc": "농도", "flow": "유량", "temp": "온도", "press": "압력",
+       "discharge_press": "토출 압력", "substances": "물질", "phase_operating": "상", "conc": "농도", "flow": "유량", "temp": "온도", "press": "압력", "volume": "부피",
        "substance_name": "물질 이름", "amount": "물질별 양", "dwg_no": "도면번호", "title": "도면명", "process": "공정명", "company": "회사명", "date": "날짜",
        "rev": "개정", "text": "운전 메모"}
 LINE_KOR = "배관 크기"
@@ -315,18 +315,18 @@ def write_review(asset, scan, base, path, seen=0):
         evidence(ws, ws.max_row, 21, [(e["_bbox_drawing"], e["_bbox"])] if e["_bbox"] else [], e["_bbox_drawing"])
 
     # 흐름
-    ws = sheet("흐름", ["출처 도면", "흐름번호", "상(운전)", "물질", "농도", "유량", "온도", "압력", "원문 조각"], [18, 9, 10, 40, 10, 16, 14, 14, 50])
+    ws = sheet("흐름", ["출처 도면", "흐름번호", "상(운전)", "물질", "농도", "유량", "온도", "압력", "부피", "원문 조각"], [18, 9, 10, 40, 10, 16, 14, 14, 12, 50])
     for s in asset["streams"]:
         subs = "\n".join(x["name"]["value"] + (f" {show(x['amount'])}" if x["amount"]["raw"] else "") for x in s["substances"])
-        ws.append([source_name[s["drawing"]], s["key"], show(s["phase_operating"]), subs, *(show(s[f]) for f in ("conc", "flow", "temp", "press"))])
+        ws.append([source_name[s["drawing"]], s["key"], show(s["phase_operating"]), subs, *(show(s[f]) for f in STREAM_FIELDS[1:])])
         row = ws.max_row
-        finish(ws, row, [(3, s["phase_operating"]), *zip(range(5, 9), (s[f] for f in ("conc", "flow", "temp", "press"))), *((4, x["amount"]) for x in s["substances"])])
-        every = [s[f] for f in ("phase_operating", "conc", "flow", "temp", "press")] + [x[k] for x in s["substances"] for k in ("name", "amount")]
+        finish(ws, row, [(3, s["phase_operating"]), *zip(range(5, 10), (s[f] for f in STREAM_FIELDS[1:])), *((4, x["amount"]) for x in s["substances"])])
+        every = [s[f] for f in STREAM_FIELDS] + [x[k] for x in s["substances"] for k in ("name", "amount")]
         boxes = [c["source"]["bbox"] for c in every if c["source"].get("bbox")]
         u = union(boxes) if boxes else None
         if u and s["_label_x0"] is not None:
             u[0] = min(u[0], s["_label_x0"])
-        evidence(ws, row, 9, [(s["drawing"], u)] if u else [], s["drawing"])
+        evidence(ws, row, 10, [(s["drawing"], u)] if u else [], s["drawing"])
 
     # 배관
     ws = sheet("배관", ["출처 도면", "크기", "배관 번호", "원문", "원문 조각"], [18, 12, 30, 50, 50])

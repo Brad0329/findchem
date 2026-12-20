@@ -55,7 +55,10 @@ FLOW_ROWS = [
     ("total", re.compile(r"^TOTAL|^합\s*계", re.I)),
     ("temp", re.compile(r"온\s*도|TEMP", re.I)),
     ("press", re.compile(r"압\s*력|^PRESS", re.I)),
+    ("volume", re.compile(r"^(?:VOLUME|부\s*피|체\s*적)\s*(?:\([^()/]*\))?$", re.I)),  # 'Volume flow'ㆍ'(m³/h)'는 유량이라 여기서 읽지 않는다
 ]
+ONE_FOR_ALL = ("temp", "press", "volume")  # 흐름마다가 아니라 설비 전체의 값 하나를 합친 칸에 적기도 하는 항목
+FLOW_VALUE_RE = re.compile(r"^(?:[-–—]$|[~～-]?\s*\d|(?:ATM|AMB|AMBIENT|상온|상압|대기압)\b)", re.I)
 FLOW_UNIT_RE = re.compile(r"(?:kg|g|L|ℓ|m3|m³|㎥|ton)\s*/\s*(?:batch|min|hr|h|sec|s|day)\b", re.I)
 # 물질 행이 아닌 것이 분명한 알 수 없는 항목(단위가 붙어 있다) — 물질 이름으로 착각하지 않게
 OTHER_ROW_RE = re.compile(r"\((?:m3|m³|㎥|L|ℓ|cP|kJ|kcal|hr|min|g/cm3|g/cm³)\)|^(?:VOLUME|부피|비중|밀도|점도|반응\s*시간|비고|REMARK)", re.I)
@@ -347,6 +350,10 @@ def find_streams(ph, used, unmapped):
             if not lab or (field is None and OTHER_ROW_RE.search(text)):
                 items = [*([lab] if lab else []), *r]
                 unmapped.append({"why": "흐름표에서 알아보지 못한 행", "raw": " | ".join(p["text"] for p in items), "bbox": bbox_of(items)})
+                continue
+            if field in ONE_FOR_ALL and len(nos) > 1 and sum(bool(FLOW_VALUE_RE.match(p["text"])) for p in r) < 2:
+                items = [lab, *r]  # 글자가 가까운 흐름에 붙이면 틀린 확정 값이 된다
+                unmapped.append({"why": "흐름이 여럿인데 값이 하나뿐인 행(여러 흐름에 걸친 칸일 수 있다)", "raw": " | ".join(p["text"] for p in items), "bbox": bbox_of(items)})
                 continue
             unit = FLOW_UNIT_RE.search(text)
             for p in r:
