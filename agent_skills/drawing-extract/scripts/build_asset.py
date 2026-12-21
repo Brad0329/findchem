@@ -596,7 +596,8 @@ def check_copies(equipment, conflicts):
         names = {}
         for e in es:
             # 이름이 같아도 형식(TYPE)이 다르면 다른 종류다. 형식이 안 적힌 것은 이름만 본다
-            name, typ = kind_name(e["name"]["value"]), letters(e["type"]["value"])
+            # 형식 칸에도 호기 번호가 든다('기화설비 (DSU#5 내부)') — 이름과 같은 규칙으로 번호를 빼고 비교한다
+            name, typ = kind_name(e["name"]["value"]), kind_name(e["type"]["value"] or "")
             k = next((k for k in names if k[0] == name and (not typ or not k[1] or k[1] == typ)), (name, typ))
             names.setdefault(k, []).append(e)
         if len(names) < 2:

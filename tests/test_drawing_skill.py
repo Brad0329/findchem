@@ -392,6 +392,18 @@ def test_names_that_differ_only_by_unit_number_are_not_copies():
     assert ba.kind_name("세척조 #1") != ba.kind_name("착색조 #1")
 
 
+def test_unit_numbers_in_the_type_are_not_a_different_kind(scan, extract):
+    """형식 칸에 '(DSU#5 내부)'처럼 호기 번호가 든 같은 설비들이 복사 의심으로 걸렸다(사업장 A 2026-12-21, 6건 오탐)."""
+    spec = {"capa": "0.025㎥", "size": "232ø x 1,450H", "material": "SUS316L"}
+    same = [{"tag": "VX-805", "name": "기화설비 (DSU#5 내부)", "type": "기화설비 (DSU#5 내부)", **spec},
+            {"tag": "VX-807", "name": "기화설비 (DSU#7 내부)", "type": "기화설비 (DSU#7 내부)", **spec}]
+    a = with_model(scan, extract, 4, equipment=same)
+    assert ["복사 의심" in eq(a, t)["flags"] for t in ("VX-805", "VX-807")] == [False, False]
+    a = with_model(scan, extract, 4, equipment=[*same, {"tag": "RX-9", "name": "반응설비", "type": "반응설비", **spec}])
+    assert "복사 의심" in eq(a, "RX-9")["flags"]  # 종류가 다른 설비는 그대로 잡는다(가장 가까운 한 대와 짝으로)
+    assert ba.kind_name("기화설비 (DSU#5 내부)") == ba.kind_name("기화설비 (DSU#10 내부)")
+
+
 def test_geometry_check(asset):
     assert eq(asset, "TR-101")["geometry_check"] == {"volume_m3": 15.01, "ratio": 1.0, "in_range": True}
     assert eq(asset, "TR-101")["capacity_m3"]["status"] == "확정"
