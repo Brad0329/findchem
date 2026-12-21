@@ -707,6 +707,8 @@ def apply_overrides(asset, doc):
             stale.append(o)
             flag(cell, "stale", f"전에 '{o['raw']}'(으)로 판정했는데 그때 도면 값은 '{o['from'].get('raw', '')}'였다")
             continue
+        if cell["source"]["kind"] == "model" and codes(cell) == ["model"]:
+            cell["_was_model_only"] = True  # 검토표가 그림에서 읽은 메모ㆍ배관을 판정한 뒤에도 한 행으로 묶는 데 쓴다(파일에는 안 간다)
         for k in ("value_max", "qualifier", "unit", "factor", "review", "candidates"):
             cell.pop(k, None)
         cell.update(o["to"])
@@ -1095,10 +1097,14 @@ def apply_command(folder, chat_path, at):
             if r["reason"]:
                 only_reason.append(f"{who}: {r['reason']}")
             continue
-        for key in r["keys"]:
-            if key not in info:
-                missing.append(f"{who}: {key}")
-                continue
+        found = [k for k in r["keys"] if k in info]
+        missing += [f"{who}: {k}" for k in r["keys"] if k not in info]
+        raws = {(info[k][0].get("overridden_from") or info[k][0])["raw"] for k in found}
+        if len(raws) > 1 and squash(r["value"]) not in ("맞음", "도면값맞음"):
+            unread.append(f"{who}: '{r['value']}' — 원문이 서로 다른 칸을 묶은 행에는 '맞음'만 적는다(한 칸만 고치려면 대화로)")
+            continue
+        row_new = []
+        for key in found:
             cell, field = info[key]
             if via == "excel" and already_applied(doc, key, r["value"], r["reason"], seen, cells):
                 continue
@@ -1106,11 +1112,13 @@ def apply_command(folder, chat_path, at):
             origin = cell.get("overridden_from")
             base = {**origin, "review": [{"code": "word"}] if origin["value"] is None and WORD_RE.match(origin["raw"]) else []} if origin else cell
             to = parse_human(r["value"], field, base)
-            if to is None:
+            if to is None:  # 한 칸이라도 못 읽으면 그 행은 하나도 반영하지 않는다(일부만 반영된 채 남지 않게)
                 unread.append(f"{who}: '{r['value']}'")
+                row_new = []
                 break
-            new.append({"key": key, "from": origin or snapshot(cell), "to": to, "raw": r["value"], **({"reason": r["reason"]} if r["reason"] else {}),
-                        "via": via, "at": at})
+            row_new.append({"key": key, "from": origin or snapshot(cell), "to": to, "raw": r["value"], **({"reason": r["reason"]} if r["reason"] else {}),
+                            "via": via, "at": at})
+        new += row_new
     start = len(doc["overrides"])
     for i, o in enumerate(new):
         for old in doc["overrides"]:

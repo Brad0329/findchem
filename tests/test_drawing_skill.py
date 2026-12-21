@@ -1106,6 +1106,42 @@ def test_image_checks_from_several_chats_are_merged(scan_dir, tmp_path):
     assert not (tmp_path / "three").exists()
 
 
+def bulk_folder(scan_dir, tmp_path):
+    """모델이 그림에서 읽은 메모 3건ㆍ배관 2건(원문이 모두 다르다)이 든 FindChem 폴더."""
+    x = json.loads((FIX / "extract.json").read_text(encoding="utf-8"))
+    x["pages"][3]["notes"] = ["S.P= 0.1MPaG", "N2 공급압력 3kgf/cm2", "수동투입"]
+    x["pages"][3]["lines"] = ["TEFRON HOSE, 10A", "15A"]
+    path, folder = tmp_path / "extract.json", tmp_path / "FindChem"
+    path.write_text(json.dumps(x, ensure_ascii=False), encoding="utf-8")
+    ba.build_command(scan_dir / "scan.json", path, SITE, "2026-12-19", folder, True)
+    return folder, path
+
+
+def test_model_notes_and_lines_are_one_row_per_kind(scan_dir, tmp_path):
+    """그림에서 읽은 메모ㆍ배관은 원문이 달라도 종류마다 한 행(사용자 2026-12-21 — 사업장 A 검토표 356행 중 153행)."""
+    folder, _ = bulk_folder(scan_dir, tmp_path)
+    rows = review_rows(folder)
+    model = [r for r in rows if "그림에서 읽은" in str(r["도면 원문"])]
+    got = sorted((r["도면 표기"], r["칸 수"]) for r in model)
+    assert ("운전 메모", 4) in got and ("배관 크기", 2) in got  # 픽스처에 원래 있던 모델 메모 1건 + 3건
+    assert all("'맞음'만" in r["AI 판단의 이유 및 확인할 것"] for r in model)
+    assert sum(r["칸 수"] for r in rows) == read_asset(folder)["counts"]["needs_review_cells"]
+
+
+def test_bulk_row_takes_only_as_printed(scan_dir, tmp_path):
+    folder, path = bulk_folder(scan_dir, tmp_path)
+    keys = judge(folder, "표 밖의 글", "운전 메모", "S.P= 0.2MPaG")  # 한 글로 4건을 덮으려 했다
+    out = ba.apply_command(folder, None, "t1")
+    assert out.splitlines()[0].startswith("반영 0건") and "해석 불가 1건" in out and "'맞음'만" in out
+    assert not (folder / ba.OVERRIDES).exists() or read_overrides(folder) == []
+    judge(folder, "표 밖의 글", "운전 메모", "맞음")
+    assert ba.apply_command(folder, None, "t2").startswith(f"반영 {len(keys)}건")
+    got = {o["key"]: o["to"]["value"] for o in read_overrides(folder)}
+    assert sorted(got) == sorted(keys) and "S.P= 0.1MPaG" in got.values()  # 칸마다 자기 원문으로 확정
+    ba.build_command(scan_dir / "scan.json", path, SITE, "2026-12-19", folder, True)  # 판정한 뒤 다시 만든 검토표에서도 한 행
+    assert [r["칸 수"] for r in review_rows(folder) if "그림에서 읽은" in str(r["도면 원문"]) and "운전 메모" in r["도면 표기"]] == [len(keys)]
+
+
 def test_model_notes_already_read_as_text(scan, extract, scan_dir, tmp_path):
     """글자로 이미 읽은 글을 모델이 다시 적으면 확인할 행만 는다. 똑같은 글은 건수를 남기고 빼고, 풀어 쓴 글은 남기되 알린다."""
     n, p, raw = next((n, p, x["raw"]) for n, p in enumerate(scan["pages"], 1) for x in p["notes"] if len(x["raw"].split()) >= 4)

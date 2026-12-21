@@ -105,6 +105,19 @@ def asked_alone(item, proposed):
     return None
 
 
+BULK_SHEET = {"note": "메모", "line": "배관"}  # 그림에서 읽은 메모ㆍ배관 → 종류마다 한 행(사용자 2026-12-21)
+
+
+def in_bulk(item):
+    """다른 이유가 함께 있는 칸(깨진 글자 등)은 따로 묻는다."""
+    cell = item["cell"]
+    return item["kind"] in BULK_SHEET and (cell["source"]["kind"] == "model" and codes(cell) == ["model"] or bool(cell.get("_was_model_only")))
+
+
+def is_bulk(items):
+    return len(items) > 1 and in_bulk(items[0]) and len({(i["cell"].get("overridden_from") or i["cell"])["raw"] for i in items}) > 1
+
+
 def review_rows(asset):
     """확인필요 칸을 이유와 원문이 같은 것끼리 한 행으로. 이미 판정한 칸은 뒤에 따로(현재 값을 미리 적어 둔다)."""
     todo, done = {}, {}
@@ -114,9 +127,15 @@ def review_rows(asset):
             # note까지 같아야 같은 이유다 — 복사 의심의 두 설비(서로를 가리킨다)를 묶으면 판정 하나가 둘 다 덮는다
             # 물질별 양은 물질이 다르면 따로 묻는다
             what = cell.get("label_raw") if field == "amount" else None
+            if in_bulk(item):
+                todo.setdefault((kind, field, "그림에서 읽음"), []).append(item)
+                continue
             todo.setdefault((kind, field, what, cell["raw"], tuple(codes(cell)), cell.get("note"), fmt(cell),
                              asked_alone(item, cell["value"])), []).append(item)
         elif o := cell.get("_override"):
+            if in_bulk(item):
+                done.setdefault((kind, field, "그림에서 읽음", o["raw"], o.get("reason", "")), []).append(item)
+                continue
             done.setdefault((kind, field, cell["raw"], o["raw"], o.get("reason", ""), asked_alone(item, o["from"].get("value"))), []).append(item)
     return list(todo.values()), list(done.values())
 
@@ -266,7 +285,13 @@ def write_review(asset, scan, base, path, seen=0):
         pieces = pieces_of(items, pages)
         raw = cell["raw"] if cell["source"]["kind"] != "model" else "(글자로 뽑히지 않음 — 오른쪽 링크로 도면 그림을 본다)"
         ask = f"이미 반영된 판정입니다({judged['at']}). 바꾸려면 고쳐 적습니다." if judged else question(cell, len(items))
-        ws.append([f"반영 {n - len(todo)}" if judged else n, dwg, target, labels, raw, fmt(cell, cell["overridden_from"] if judged else None),
+        ai = fmt(cell, cell["overridden_from"] if judged else None)
+        if is_bulk(items):
+            where = BULK_SHEET[items[0]["kind"]]
+            raw, ai = f"(그림에서 읽은 {labels} {len(items)}건 — '{where}' 시트에서 본다)", f"{len(items)}건(원문은 '{where}' 시트)"
+            ask = (f"그림에서 읽은 {labels} {len(items)}건을 한 행으로 묶었습니다(결정 ⑨). '{where}' 시트에서 훑어보고 맞으면 '맞음'만 적습니다 — "
+                   "다른 글은 반영되지 않습니다. 틀린 건은 Claude에게 대화로 알려 주세요." + (f" (이미 반영됨 {judged['at']})" if judged else ""))
+        ws.append([f"반영 {n - len(todo)}" if judged else n, dwg, target, labels, raw, ai,
                    judged["raw"] if judged else None, judged.get("reason") if judged else None, ask, len(items)])
         row = ws.max_row
         finish(ws, row)
