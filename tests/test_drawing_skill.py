@@ -210,6 +210,41 @@ def test_scan_cli_succeeds_with_unreadable_files(tmp_path):
     assert run(SCRIPTS / "scan_drawings.py", FIX / "site", tmp_path / "없음", "--out", tmp_path).returncode == 1
 
 
+def uploaded(tmp_path):
+    """claude.ai가 올린 파일처럼 이름을 바꾼 사본 — 앞에 임의 글자, 한글ㆍ빈칸은 '_', '&'는 빠진다(2026-12-21 실측)."""
+    up = tmp_path / "uploads"
+    up.mkdir()
+    names = {"468c3445-1._______PFD-100.pdf": ("PFD/pfd-100.pdf", "1. 촉매 반응 PFD-100.pdf"),
+             "9da239c8-PID-200____.pdf": ("PID/pid-200.pdf", "P&ID-200 수정본.pdf")}
+    for stored, (src, _) in names.items():
+        shutil.copy(FIX / "site" / src, up / stored)
+    return up, {k: v[1] for k, v in names.items()}
+
+
+def test_original_names_replace_uploaded_names(tmp_path):
+    up, names = uploaded(tmp_path)
+    (tmp_path / "names.json").write_text(json.dumps(names, ensure_ascii=False), encoding="utf-8")
+    r = run(SCRIPTS / "scan_drawings.py", up, up, "--out", tmp_path / "w", "--names", tmp_path / "names.json")
+    assert r.returncode == 0, r.stderr
+    s = json.loads((tmp_path / "w" / "scan.json").read_text(encoding="utf-8"))
+    assert sorted(f["file"] for f in s["files"]) == ["1. 촉매 반응 PFD-100.pdf", "P&ID-200 수정본.pdf"]
+    assert {f["stored"] for f in s["files"]} == set(names)
+    assert {p["file"] for p in s["pages"]} == set(names.values()) and {p["kind"] for p in s["pages"] if p["file"].startswith("P&ID")} == {"PID"}
+
+
+@pytest.mark.parametrize("change, why", [
+    (lambda n: dict(zip(n, reversed(list(n.values())))), "이름이 맞지 않는다"),  # 짝을 바꿔 지었다
+    (lambda n: dict(list(n.items())[:1]), "원래 이름이 없는 파일"),
+    (lambda n: {**n, "없는파일.pdf": "다른 도면.pdf"}, "읽을 파일에 없는 이름"),
+    (lambda n: dict.fromkeys(n, "같은 이름.pdf"), "원래 이름이 겹친다"),
+])
+def test_wrong_name_table_is_refused(tmp_path, change, why):
+    up, names = uploaded(tmp_path)
+    with pytest.raises(sd.ScanError, match=why):
+        sd.scan(up, [up], tmp_path / "w", change(names))
+    assert not (tmp_path / "w" / "scan.json").exists()
+
+
 def test_letter_spaced_text_is_joined_but_sentences_are_not():
     assert sd.compact("O T / D T ( ℃ ) : 8 5 / 11 0") == "OT/DT(℃):85/110" and sd.compact("M AT 'L : PP") == "MAT'L:PP"
     assert sd.compact("레벨 20% 시 공급 중단") == "레벨 20% 시 공급 중단" and sd.compact("SIZE : φ240 x 650H") == "SIZE : φ240 x 650H"

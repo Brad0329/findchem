@@ -91,7 +91,7 @@
 
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
-- (A-011) `drawing-extract` claude.ai 실측 — 사업장 C는 2026-12-20에 쟀다(수치는 REQUIREMENTS_AGENT A-011). 2차 2026-12-21(고친 zip — 검토표 11행, 판정·대화 보정 동작). 남은 것: 올린 파일 이름이 바뀌는 문제 처리 → 합격선(사용자) → 사업장 A·B
+- (A-011) `drawing-extract` claude.ai 실측 — 사업장 C는 2026-12-20에 쟀다(수치는 REQUIREMENTS_AGENT A-011). 2차 2026-12-21(고친 zip — 검토표 11행, 판정·대화 보정 동작). 올린 파일 이름이 바뀌는 문제는 `--names` 대응표로 고쳤다 → 새 zip으로 C를 한 번 더(원래 이름이 검토표에 나오는지만) → 합격선(사용자) → 사업장 A·B
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (A-009) claude.ai 새 대화(Sonnet)에서 `msds-composition`으로 MSDS 10건 → 정답지와 칸 대조 → 틀리면 Opus로 같은 대조 → 기본 모델 확정
 - (A-010) findchem 커넥터 재연결(도구 7개) → 새 대화에서 `form6-fill`로 MSDS 몇 건 → 별지 6 엑셀까지

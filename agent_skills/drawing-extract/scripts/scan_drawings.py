@@ -1,6 +1,9 @@
 """도면 PDF(PFDㆍP&ID)에서 글자 층을 읽어 scan.json을 만든다 — 해석(단위ㆍ병합ㆍ판정)은 하지 않는다.
 
-  python scan_drawings.py <사업장 폴더> <PDF 또는 폴더>... --out <작업 폴더>
+  python scan_drawings.py <사업장 폴더> <PDF 또는 폴더>... --out <작업 폴더> [--names <이름 대응표.json>]
+
+--names: 올리며 이름이 바뀐 파일의 원래 이름 {"바뀐 이름(사업장 폴더 기준)": "원래 이름"} — 읽을 파일 전부를 적는다.
+글자ㆍ숫자의 순서가 서로 맞지 않는 짝은 거부한다(claude.ai는 앞에 임의 글자를 붙이고 한글ㆍ빈칸을 '_'로 바꾼다).
 
 작업 폴더에 scan.json과 쪽마다 그림(img/pNNN.png)을 쓴다. 도면 경로는 사업장 폴더 기준 상대 경로로 적는다.
 읽지 못한 PDF는 그 파일만 error로 남기고 나머지를 처리한다(종료 코드 0). 입력이 잘못됐으면 종료 코드 1.
@@ -621,7 +624,38 @@ def expand_inputs(inputs):
     return files
 
 
-def scan(site_root, inputs, out):
+UPLOAD_PREFIX_RE = re.compile(r"^[0-9a-f]{8}-")
+
+
+def name_core(name):
+    """이름 바뀜에도 남는 것 — 영문ㆍ숫자의 순서(대소문자 무시)."""
+    return re.sub(r"[^0-9a-z]", "", name.lower())
+
+
+def original_names(root, files, names):
+    """{바뀐 상대 경로: 원래 상대 경로}. 대응표가 틀리면 아무것도 쓰기 전에 거부한다."""
+    rels = [f.relative_to(root).as_posix() for f in files]
+    problems = [f"읽을 파일에 없는 이름: {k}" for k in names if k not in rels]
+    problems += [f"원래 이름이 없는 파일: {r}" for r in rels if r not in names]
+    out = {}
+    for r in rels:
+        if r not in names:
+            continue
+        stored, orig = Path(r), str(names[r]).strip()
+        if not orig or "/" in orig or "\\" in orig:
+            problems.append(f"원래 이름은 파일 이름 하나여야 한다: {r} → {orig!r}")
+            continue
+        if name_core(UPLOAD_PREFIX_RE.sub("", stored.name)) != name_core(orig):
+            problems.append(f"이름이 맞지 않는다(영문ㆍ숫자가 다르다): {r} → {orig}")
+        out[r] = (stored.parent / orig).as_posix()
+    if dup := sorted(v for v in set(out.values()) if list(out.values()).count(v) > 1):
+        problems.append("원래 이름이 겹친다: " + ", ".join(dup))
+    if problems:
+        raise ScanError("이름 대응표를 쓸 수 없다 — 아무것도 만들지 않았다:\n  " + "\n  ".join(problems))
+    return out
+
+
+def scan(site_root, inputs, out, names=None):
     import pdfplumber
 
     root, out = Path(site_root).resolve(), Path(out)
@@ -631,17 +665,19 @@ def scan(site_root, inputs, out):
     outside = [f for f in files if not f.is_relative_to(root)]
     if outside:
         raise ScanError("사업장 폴더 밖의 파일: " + ", ".join(str(f) for f in outside))
+    renamed = original_names(root, files, names) if names is not None else {}
     (out / "img").mkdir(parents=True, exist_ok=True)
     file_rows, pages = [], []
     for f in files:
-        rel = f.relative_to(root).as_posix()
-        row = {"file": rel, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
+        stored = f.relative_to(root).as_posix()
+        rel = renamed.get(stored, stored)
+        row = {"file": rel, **({"stored": stored} if rel != stored else {}), "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
         mark = len(pages)
         try:
             with pdfplumber.open(f) as pdf:
                 row["pages"] = len(pdf.pages)
                 for no, page in enumerate(pdf.pages, 1):
-                    data = scan_page(page, f.name)
+                    data = scan_page(page, Path(rel).name)
                     img = f"img/p{len(pages) + 1:03d}.png"
                     page.to_image(resolution=DPI, antialias=True).original.convert("RGB").save(out / img)
                     pages.append({"file": rel, "page": no, "image": img, "dpi": DPI, **data})
@@ -684,11 +720,23 @@ def main(argv):
         return 2
     i = argv.index("--out")
     out, rest = argv[i + 1], argv[:i] + argv[i + 2:]
+    names = None
+    if "--names" in rest:
+        j = rest.index("--names")
+        if j + 1 >= len(rest):
+            print(__doc__, file=sys.stderr)
+            return 2
+        try:
+            names = json.loads(Path(rest[j + 1]).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"오류: 이름 대응표를 읽지 못했다 — {e}", file=sys.stderr)
+            return 1
+        rest = rest[:j] + rest[j + 2:]
     if len(rest) < 2:
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        print(summary(scan(rest[0], rest[1:], out)))
+        print(summary(scan(rest[0], rest[1:], out, names)))
         return 0
     except ScanError as e:
         print(f"오류: {e}", file=sys.stderr)
