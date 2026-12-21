@@ -346,6 +346,7 @@ def find_streams(ph, used, unmapped):
         groups = [p for p in lefts if id(p) not in label_ids]  # 왼쪽의 묶음 제목('성분량 (kg/batch)')
         group_units = {re.sub(r"\s", "", m.group(0)) for p in [*groups, *(p for p in labels if p)] for m in FLOW_UNIT_RE.finditer(p["text"])}
         group_unit = next((m.group(0) for p in groups if (m := FLOW_UNIT_RE.search(p["text"]))), None) if len(group_units) == 1 else None
+        seen_fields = set()  # 앞 행에서 이미 나온 항목
         for r, lab in zip(rows, labels):
             text = lab["text"] if lab else ""
             used.update(id(p) for p in (*r, *([lab] if lab else [])))
@@ -354,6 +355,12 @@ def find_streams(ph, used, unmapped):
                 items = [*([lab] if lab else []), *r]
                 unmapped.append({"why": "흐름표에서 알아보지 못한 행", "raw": " | ".join(p["text"] for p in items), "bbox": bbox_of(items)})
                 continue
+            if field and field in seen_fields:  # 'DENSITY (%)' 아래 'Total DENSITY (%)' — 같은 칸에 이어 붙이지 않는다
+                items = [lab, *r]
+                unmapped.append({"why": "앞 행과 같은 항목으로 읽히는 행", "raw": " | ".join(p["text"] for p in items), "bbox": bbox_of(items)})
+                continue
+            if field:
+                seen_fields.add(field)
             if field in ONE_FOR_ALL and len(nos) > 1 and sum(bool(FLOW_VALUE_RE.match(p["text"])) for p in r) < 2:
                 items = [lab, *r]  # 글자가 가까운 흐름에 붙이면 틀린 확정 값이 된다
                 unmapped.append({"why": "흐름이 여럿인데 값이 하나뿐인 행(여러 흐름에 걸친 칸일 수 있다)", "raw": " | ".join(p["text"] for p in items), "bbox": bbox_of(items)})

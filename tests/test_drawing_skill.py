@@ -1025,6 +1025,17 @@ def test_one_value_across_all_streams_is_not_given_to_one_stream(label):
     assert [len(g) for g in got] == [1, 1, 0, 1] and not unmapped
 
 
+def test_a_second_row_for_the_same_item_is_not_glued_on():
+    """'DENSITY (%)' 아래 'Total DENSITY (%)' 행(합친 칸 '질산 5%')을 같은 칸에 이어 붙이면 '68 질산 5%'가 된다(사업장 B)."""
+    ph = [phrase("NO.", 0, 0, 40)] + [phrase(str(i + 1), 60 + 40 * i, 0) for i in range(3)] \
+        + [phrase("DENSITY (%)", 0, 14, 40)] + [phrase(v, 60 + 40 * i, 14) for i, v in enumerate(["100", "68", "5"])] \
+        + [phrase("Total DENSITY (%)", 0, 28, 40), phrase("질산 5%", 90, 28)]
+    unmapped = []
+    got = sd.find_streams(ph, set(), unmapped)[0]
+    assert [s["cells"]["conc"]["raw"] for s in got] == ["100", "68", "5"]
+    assert [u["raw"] for u in unmapped] == ["Total DENSITY (%) | 질산 5%"]
+
+
 def test_volume_goes_through_review_and_summary(scan, extract, scan_dir, tmp_path):
     x = copy.deepcopy(extract)
     d = next(p for p in scan["pages"] if p["file"].endswith("pfd-100.pdf") and p["page"] == 2)
