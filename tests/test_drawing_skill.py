@@ -1074,6 +1074,26 @@ def test_asset_made_before_the_volume_cell_still_works(built, scan_dir, tmp_path
     assert all(s["volume"]["status"] == "자료없음" for s in read_asset(built)["streams"])
 
 
+def test_image_checks_from_several_chats_are_merged(scan_dir, tmp_path):
+    """쪽이 많으면 대화를 나눠 본다 — 대화마다 만든 extract.json을 합쳐 한 자산으로(사업장 A 실측 2026-12-21: 한 대화에 119쪽 중 8쪽)."""
+    pages = json.loads((FIX / "extract.json").read_text(encoding="utf-8"))["pages"]
+    parts = [tmp_path / "extract_1.json", tmp_path / "extract_2.json"]
+    parts[0].write_text(json.dumps({"pages": pages[:3]}, ensure_ascii=False), encoding="utf-8")
+    parts[1].write_text(json.dumps({"pages": pages[3:]}, ensure_ascii=False), encoding="utf-8")
+    one, two = tmp_path / "one", tmp_path / "two"
+    ba.build_command(scan_dir / "scan.json", FIX / "extract.json", SITE, "2026-12-19", one, False)
+    out = ba.build_command(scan_dir / "scan.json", parts, SITE, "2026-12-19", two, False)
+    assert (two / ba.ASSET).read_bytes() == (one / ba.ASSET).read_bytes()
+    assert "그림 확인 결과 파일 2개를 합쳤다" in out
+    r = run(SCRIPTS / "build_asset.py", "build", scan_dir / "scan.json", *parts, "--site", SITE, "--date", "2026-12-19", "--dir", tmp_path / "cli")
+    assert r.returncode == 0, r.stderr
+    assert json.loads((tmp_path / "cli" / ba.ASSET).read_text(encoding="utf-8")) == json.loads((one / ba.ASSET).read_text(encoding="utf-8"))
+    parts[1].write_text(json.dumps({"pages": pages[2:]}, ensure_ascii=False), encoding="utf-8")  # 같은 쪽을 두 대화에서 봤다
+    with pytest.raises(ba.BuildError, match="두 파일에 같은 쪽"):
+        ba.build_command(scan_dir / "scan.json", parts, SITE, "2026-12-19", tmp_path / "three", False)
+    assert not (tmp_path / "three").exists()
+
+
 def test_model_notes_already_read_as_text(scan, extract, scan_dir, tmp_path):
     """글자로 이미 읽은 글을 모델이 다시 적으면 확인할 행만 는다. 똑같은 글은 건수를 남기고 빼고, 풀어 쓴 글은 남기되 알린다."""
     n, p, raw = next((n, p, x["raw"]) for n, p in enumerate(scan["pages"], 1) for x in p["notes"] if len(x["raw"].split()) >= 4)

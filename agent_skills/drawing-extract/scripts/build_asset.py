@@ -1,12 +1,14 @@
 """scan.json(글자 추출) + extract.json(모델이 그림에서 읽은 것) → 사업장 도면 자산 JSON과 검토표.
 
-  python build_asset.py build scan.json extract.json --site "회사 이름" --date YYYY-MM-DD --dir <사업장 폴더>/FindChem [--xlsx]
+  python build_asset.py build scan.json extract.json [extract_2.json ...] --site "회사 이름" --date YYYY-MM-DD --dir <사업장 폴더>/FindChem [--xlsx]
   python build_asset.py apply --dir <FindChem 폴더> [--at 시각]                     검토표의 '사용자 확정 값'을 보정 기록에 옮긴다
   python build_asset.py apply --dir <FindChem 폴더> --chat chat.json [--at 시각]    대화로 받은 판정 [{"key","value","reason"?}]
   python build_asset.py summary --dir <FindChem 폴더> --out summary.json           MCP 서식 도구에 넘길 요약본(작업 폴더에만)
 
 --dir에 이름이 고정된 파일 3개를 둔다: drawings_asset.json(다시 만들면 덮어씀) · drawings_review.xlsx(덮어씀, 반영 안 된 판정이 있으면 거부) ·
 drawings_overrides.json(사람 판정 — 건을 더하기만 한다). 어긋나면 아무것도 쓰지 않고 stderr에 이유를 쓰고 종료 코드 1.
+
+extract.json을 여럿 주면 합친다 — 쪽이 많아 대화를 나눠 그림을 본 경우. 같은 쪽이 두 파일에 있으면 거부한다.
 
 단위 해석ㆍ병합ㆍ의심 표시는 전부 여기서 한다. 숫자는 원문 문자열 안에 있는 것만 쓴다(지어낸 숫자 금지).
 출처끼리 어긋나면 고르지 않는다 — value는 null, 상태는 확인필요, conflicts에 모든 값. 규칙 번호(G…)는 docs/REQUIREMENTS_AGENT.md A-011.
@@ -944,8 +946,24 @@ def listing(title, items, limit=20):
     return out + ([f"  … 전체 {len(items)}건 중 {limit}건만 보였다"] if len(items) > limit else [])
 
 
+def load_extracts(paths):
+    """extract.json 여럿 → 하나. 같은 쪽이 두 파일에 있으면 어느 쪽을 쓸지 고르지 않고 거부한다."""
+    pages, seen, dup = [], {}, []
+    for path in paths:
+        for m in load_json(path, "extract.json").get("pages", []):
+            at = (m.get("file"), m.get("page"))
+            if at in seen and seen[at] != path:
+                dup.append(f"{at[0]} {at[1]}쪽 — {Path(seen[at]).name}, {Path(path).name}")
+            seen.setdefault(at, path)
+            pages.append(m)
+    if dup:
+        raise BuildError("\n".join(listing(f"그림 확인 결과의 두 파일에 같은 쪽이 {len(dup)}개 있다 — 한쪽에서 지운다(아무것도 만들지 않았다)", dup)))
+    return {"pages": pages}
+
+
 def build_command(scan_path, extract_path, site, date, folder, xlsx):
-    scan, extract = load_json(scan_path, "scan.json"), load_json(extract_path, "extract.json")
+    paths = list(extract_path) if isinstance(extract_path, (list, tuple)) else [extract_path]
+    scan, extract = load_json(scan_path, "scan.json"), load_extracts(paths)
     if not (site or "").strip():
         raise BuildError("사업장(회사) 이름이 없다 — --site로 준다")
     doc = load_overrides(folder, site.strip())
@@ -977,6 +995,8 @@ def build_command(scan_path, extract_path, site, date, folder, xlsx):
            f"그림 확인 {d['image_checked']}/{d['total']}쪽 · 확인필요 {c['needs_review_cells']}칸" + (f" = 검토표 {rows}행" if xlsx else "")
            + f" · 사람 판정 반영 {len(applied)}건 · 메모로 올리지 않은 이름표ㆍ번호 {c['labels_not_listed']}개(원문은 scan.json)"]
     name = {x["id"]: f"{x['file']} {x['page']}쪽" for x in asset["drawings"]}
+    if len(paths) > 1:
+        out.append(f"그림 확인 결과 파일 {len(paths)}개를 합쳤다")
     if errors := [f"{f['file']} — {f['error']}" for f in scan["files"] if "error" in f]:
         out += listing(f"⚠ 읽지 못한 PDF {len(errors)}개(자산에 없다)", errors)
     if asset["unmapped"]:
@@ -1165,8 +1185,8 @@ def main(argv):
         i += 1
     cmd = argv[0] if argv else ""
     try:
-        if cmd == "build" and len(rest) == 2 and "dir" in opts and "date" in opts and set(opts) <= {"site", "date", "dir", "xlsx"}:
-            print(build_command(*rest, opts.get("site", ""), opts["date"], opts["dir"], opts.get("xlsx", False)))
+        if cmd == "build" and len(rest) >= 2 and "dir" in opts and "date" in opts and set(opts) <= {"site", "date", "dir", "xlsx"}:
+            print(build_command(rest[0], rest[1:], opts.get("site", ""), opts["date"], opts["dir"], opts.get("xlsx", False)))
             return 0
         if cmd == "apply" and not rest and "dir" in opts and set(opts) <= {"dir", "chat", "at"}:
             print(apply_command(opts["dir"], opts.get("chat"), opts.get("at") or datetime.datetime.now().isoformat(timespec="seconds")))

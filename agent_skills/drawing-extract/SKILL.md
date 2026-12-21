@@ -28,10 +28,15 @@ description: 사업장이 준 도면 PDF(공정흐름도 PFD, 배관계장도 P&
    - 글자 층이 `none`ㆍ`partial`인 쪽 → 명세표ㆍ흐름표ㆍ표제란을 그림에서 옮긴다
    - 본 쪽에는 `"image_checked": true`. 보지 않은 쪽에 true를 쓰지 않는다
    - 쪽이 많으면 몇 쪽씩 나눠 보며 `extract.json`에 이어 적는다. 다 보지 못하고 멈춰야 하면 본 쪽까지만 true로 두고 4번으로 간다 — 요약이 안 본 쪽 목록을 보인다
+   - **이어 보기**: 앞 대화의 그림 확인 결과(`extract*.json`)가 함께 올라왔으면 거기서 `image_checked`인 쪽은 다시 보지 않고 **나머지 쪽만** 본다.
+     이번 대화에서 본 쪽은 새 파일(`extract_<번호>.json`, 앞 파일보다 큰 번호)에 적고 앞 파일은 고치지 않는다. 4번 `build`에는 **모든** extract 파일을 넘긴다
+     (`build scan.json extract_1.json extract_2.json …`). 같은 쪽이 두 파일에 있으면 스크립트가 거부한다
 4. **자산과 검토표** — `python scripts/build_asset.py build <작업>/scan.json <작업>/extract.json --site "회사 이름" --date YYYY-MM-DD --dir "<사업장 폴더>/FindChem" --xlsx`
    오류(종료 코드 1)면 메시지대로 고친다. "풀어 쓴 듯한 메모" 줄이 나오면 그 메모에 새로 본 글이 있는지 보고, 없으면 지우고 다시 돌린다. 요약(건수ㆍ⚠ 줄)을 화면에 **그대로** 보인다. 일부만 처리했으면 몇 건 중 몇 건인지 말한다.
 5. **마무리 안내** — 짧게: `FindChem/drawings_review.xlsx`의 **'확인필요' 시트만** 보고 '사용자 확정 값' 칸을 채운 뒤 "판정 적었어, 반영해 줘"라고 하면 된다.
    충돌ㆍ복사 의심은 어느 쪽이 맞는지 네가 정하지 않는다.
+   그림을 보지 못한 쪽이 남았으면: "N쪽이 남았다 — 새 대화에 같은 도면(zip)과 이번 대화의 extract 파일들을 함께 올리고 '이어서 봐 줘'라고 하면 된다"고 안내하고,
+   이번 대화에서 만든 extract 파일을 내려받게 준다(판정은 마지막 대화의 검토표에 적는다)
 
 `FindChem/`에는 이름이 정해진 파일 3개만 둔다(저장 방식은 묻지 않는다): `drawings_asset.json`, `drawings_review.xlsx`, `drawings_overrides.json`.
 그 폴더에 쓸 수 없는 환경이면 그 사실을 말하고, 세 파일을 내려받게 준 뒤 `<사업장 폴더>/FindChem/`에 넣으라고 안내한다.
