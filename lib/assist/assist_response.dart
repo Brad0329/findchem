@@ -79,6 +79,9 @@ const legend = {
       '있을 때 사고대비물질이 우선한다(별표2 일반기준 가). 두 표의 값 중 작은 쪽을 고르는 것이 아니다',
   'referenceNote': 'true면 이 항목(인체·생태 유해성)은 참고값이다 — 같은 CAS가 사고대비물질 표에도 있어 '
       '그쪽 규정수량이 우선 적용된다',
+  'priorityEntries': 'referenceNote가 true인 항목에만 있다 — 우선 적용되는 사고대비물질(별표3) 항목과, 두 항목이 함께 가진 CAS. '
+      '**이름으로 찾으면 그 별표3 항목이 hits에 없을 수 있다.** 질문한 물질의 CAS가 여기 cas에 있으면 그 CAS로 다시 검색해 '
+      '별표3 항목의 값을 쓴다. 없으면(CAS가 여러 개인 항목의 다른 물질) 이 별표2 항목을 적용한다',
   'deleted': 'true면 고시에서 (삭제)된 항목이라 적용할 규정수량이 없다',
   'coverage': '이 도구가 덮는 범위와 이번 질의의 일치 상태(exact / partial_only / none)',
   'truncated': 'true면 결과를 상한까지만 돌려줬다는 뜻이다 — 전체 건수는 total이다',
@@ -105,6 +108,23 @@ Coverage coverageOf(SearchResult result) {
       ? Coverage.exact
       : Coverage.partialOnly;
 }
+
+/// 별표2 참고값 항목 [e]보다 우선 적용되는 별표3 항목들(A-006). 값은 싣지 않고 가리키기만 한다 —
+/// 이름 검색은 별표3 짝을 놓칠 수 있다('염산' → 별표3 42호 '염화수소'가 안 걸린다. 번들 87건 중 11건).
+/// `cas`는 공유하는 것만: 크레졸(별표2 392호)은 CAS 4개 중 m-크레졸만 별표3에 있다.
+List<Map<String, Object?>> _priorityEntriesOf(Entry e, Dataset ds) => [
+  for (final x in ds.entries)
+    if (x.src == Source.byeolpyo3 && x.cas.any(e.cas.contains))
+      {
+        'src': x.toJson()['src'],
+        'no': x.no,
+        'name': x.name,
+        'cas': [
+          for (final c in x.cas)
+            if (e.cas.contains(c)) c,
+        ],
+      },
+];
 
 /// 검색 도구의 응답 JSON. CLIㆍ앱ㆍ웹이 모두 이것을 쓴다.
 Map<String, Object?> searchResponse(SearchResult result, Dataset ds) {
@@ -137,6 +157,7 @@ Map<String, Object?> searchResponse(SearchResult result, Dataset ds) {
           // 같은 CAS가 두 표에 있을 때: 별표3 항목이 우선 적용되고, 별표2 항목은 참고값이다.
           'priority': h.priority,
           'referenceNote': h.referenceNote,
+          if (h.referenceNote) 'priorityEntries': _priorityEntriesOf(h.entry, ds),
         },
     ],
     'legend': legend,

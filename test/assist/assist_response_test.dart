@@ -81,6 +81,58 @@ void main() {
     expect(row['condition'], isNotEmpty);
   });
 
+  // ── A-006: 별표2 참고값 항목은 우선 적용되는 별표3 항목을 가리킨다 ──
+  Object? pointers(String q, int no) => ((ask(q)['hits'] as List).cast<Map>())
+      .firstWhere((h) => h['src'] == '별표2' && h['no'] == no)['priorityEntries'];
+
+  test("'염산' → 별표2 307호가 별표3 42호를 가리킨다(이름 검색에는 42호가 안 걸린다)", () {
+    expect(ask('염산')['countByeolpyo3'], 0);
+    expect(pointers('염산', 307), [
+      {
+        'src': '별표3',
+        'no': 42,
+        'name': '염화수소[Hydrogen chloride]',
+        'cas': ['7647-01-0'],
+      },
+    ]);
+    expect(legend['priorityEntries'], isNotNull);
+  });
+
+  test('o-크레졸(95-48-7) → 포인터의 cas는 별표3에 있는 m-크레졸 것만이다', () {
+    final p = (pointers('95-48-7', 392) as List).cast<Map>();
+    expect([for (final x in p) (x['no'], (x['cas'] as List).join())], [(27, '108-39-4')]);
+  });
+
+  test('전수: 참고값 항목마다 포인터가 있고, 그 CAS로 찾으면 상한 안에 그 별표3 항목이 온다', () {
+    final capped = SearchIndex(ds, cap: assistSearchCap);
+    var refs = 0;
+    for (final e in ds.entries) {
+      final hit = index.hitOf(e);
+      final r = searchResponse(
+        SearchResult(query: e.ko, hits: [hit], total: 1, count2: 0, count3: 0, casQueryNoHit: false),
+        ds,
+      );
+      final json = ((r['hits'] as List).single as Map).cast<String, Object?>();
+      if (!hit.referenceNote) {
+        expect(json.containsKey('priorityEntries'), isFalse, reason: e.name);
+        continue;
+      }
+      refs++;
+      final p = (json['priorityEntries'] as List).cast<Map>();
+      expect(p, isNotEmpty, reason: e.name);
+      for (final x in p) {
+        for (final c in (x['cas'] as List).cast<String>()) {
+          expect(
+            capped.search(c).hits.any((h) => h.entry.src == Source.byeolpyo3 && h.entry.no == x['no']),
+            isTrue,
+            reason: '${e.name} → $c',
+          );
+        }
+      }
+    }
+    expect(refs, 87); // 2026-12-22 번들 실측
+  });
+
   test('규칙 주제 목록과 고시명이 응답에 실려 있다', () {
     final r = ask('톨루엔');
     final rules = (r['rules'] as Map).cast<String, Object?>();
