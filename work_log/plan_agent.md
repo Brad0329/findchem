@@ -91,6 +91,7 @@
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
+- (A-011) Opus 안내를 넣은 drawing-extract zip(`9504468`)을 claude.ai에 다시 올림 → Sonnet 새 대화에서 도면 요청 시 "Opus로 바꾸라" 안내가 나오는지
 - (A-009) claude.ai 새 대화(Sonnet)에서 `msds-composition`으로 MSDS 10건 → 정답지와 칸 대조 → 틀리면 Opus로 같은 대조 → 기본 모델 확정
 - (A-010) findchem 커넥터 재연결(도구 7개) → 새 대화에서 `form6-fill`로 MSDS 몇 건 → 별지 6 엑셀까지
 - (F-010, 할 일) Anthropic 콘솔 findchem 워크스페이스에 지출 한도가 걸려 있는지 확인 — 중계가 이미 배포돼 있어 최악의 비용을 묶는 것은 이것뿐이다
