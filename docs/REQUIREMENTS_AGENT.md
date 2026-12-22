@@ -146,7 +146,8 @@
     - [x] 전수: `referenceNote: true`인 항목마다 1개 이상 있고, 그 CAS로 검색하면 상한 10건 안에 그 별표3 항목이 있다. `false`인 항목에는 필드가 없다
     - [x] `legend`에 설명이 있다
   - 배포
-    - [ ] (실측) 커넥터로 `search_chemical("염산")` → `priorityEntries`에 별표3 42호
+    - [x] (실측) 커넥터로 `search_chemical("염산")` → `priorityEntries`에 별표3 42호 — 2026-12-22 리비전 `findchem-mcp-00013-wj4`,
+          영문명 "hydrochloric acid"로 불러 같은 307호 항목에서 확인(1회). K1 입력의 `calc_writing_level`도 23.6톤 → 2군
   - (실측) claude.ai, 기본 Sonnet, 문항마다 새 대화. 공통 합격 조건: 도구를 불렀다 / 값을 `*`까지 그대로 옮겼다 / 표ㆍ호ㆍ행 근거가 있다 / 고시에 없는 규칙을 덧붙이지 않았다
 
     | # | 질문 | 추가 합격 조건 |
