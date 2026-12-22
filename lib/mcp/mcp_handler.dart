@@ -17,6 +17,7 @@ import '../classify/classify_cas.dart';
 import '../form6/form6_rows.dart';
 import '../form6/form6_tool.dart';
 import '../parser/models.dart';
+import '../verify/verify_draft.dart';
 
 /// 지원하는 MCP 프로토콜 판(최신이 앞). 클라이언트가 보낸 판이 여기 있으면 그대로 돌려준다.
 const mcpProtocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -49,7 +50,8 @@ class McpHandler {
     try {
       decoded = jsonDecode(body);
     } on FormatException catch (e) {
-      log('A-001 MCP: JSON 아님 — $e');
+      // 예외를 통째로 찍으면 본문 일부(사업장 값)가 로그에 남는다 — 사유와 위치만.
+      log('A-001 MCP: JSON 아님 — ${e.message} (위치 ${e.offset})');
       return _error(null, RpcError.parse, 'Parse error');
     }
     if (decoded is List) {
@@ -119,10 +121,12 @@ class McpHandler {
       calc = runCalcTool(_tools.dataset, name, input) ??
           runClassifyTool(_tools.dataset, name, input) ??
           runForm6Tool(_tools.dataset, form6, name, input) ??
-          runForm6RowsTool(_tools.dataset, form6, name, input);
+          runForm6RowsTool(_tools.dataset, form6, name, input) ??
+          runVerifyTool(name, input);
     } catch (e, st) {
-      // 계산ㆍ분류ㆍ6호 도구는 입력 오류를 결과로 돌려준다 — 여기 오는 것은 코드 결함이다. 사유 없이 실패로 알리고 원인은 로그에.
-      log('A-004ㆍA-008ㆍA-010 도구 예외($name): $e\n$st');
+      // 계산ㆍ분류ㆍ6호ㆍ검증 도구는 입력 오류를 결과로 돌려준다 — 여기 오는 것은 코드 결함이다. 사유 없이 실패로 알리고 원인은 로그에.
+      // 검증 도구는 초안 값을 통째로 받으므로 예외 문구(값이 섞일 수 있다)는 빼고 종류와 위치만 남긴다.
+      log('A-004ㆍA-005ㆍA-008ㆍA-010 도구 예외($name): ${name == verifyToolName ? e.runtimeType : e}\n$st');
       calc = CalcOutcome(const {}, error: '도구 실행에 실패했습니다: ${e.runtimeType}');
     }
     final outcome = calc == null
@@ -162,8 +166,8 @@ class McpHandler {
 /// MCP `tools/list`의 도구 배열 — [assistToolDefinitions]를 MCP 이름(`inputSchema`)으로 옮긴 것.
 /// 설명ㆍ스키마는 손대지 않는다(원본은 prompt.dart 하나).
 /// A-004 계산 도구 2개는 F-008 도구 뒤에 붙는다(설명 원본은 `lib/calc/calc_definitions.dart`).
-/// A-008 분류 도구는 그 뒤(설명 원본은 `lib/classify/classify_cas.dart`), A-010 6호 도구 2개가 맨 뒤
-/// (`lib/form6/form6_tool.dart`, `lib/form6/form6_rows.dart`).
+/// A-008 분류 도구는 그 뒤(설명 원본은 `lib/classify/classify_cas.dart`), A-010 6호 도구 2개가 그 뒤
+/// (`lib/form6/form6_tool.dart`, `lib/form6/form6_rows.dart`), A-005 검증 도구가 맨 뒤(`lib/verify/verify_draft.dart`).
 List<Map<String, Object?>> mcpToolDefinitions() => [
       for (final t in [
         ...assistToolDefinitions(),
@@ -171,6 +175,7 @@ List<Map<String, Object?>> mcpToolDefinitions() => [
         ...classifyToolDefinitions(),
         ...form6ToolDefinitions(),
         ...form6RowsToolDefinitions(),
+        ...verifyToolDefinitions(),
       ])
         {
           'name': t['name'],
