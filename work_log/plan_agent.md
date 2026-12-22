@@ -49,7 +49,7 @@
     앱·웹은 시스템 프롬프트를 직접 넣지만 커넥터는 MCP `instructions`에 기대는데 Claude 앱이 그것을 모델에 넣는지 미확인
     → **정함(사용자 2026-12-22): 스킬 `quantity-check` + 도구 응답 `priorityEntries` 둘 다, agent 브랜치에서만.** 진짜 원인은 '염산' 검색 응답에
     별표3 42호가 아예 없던 것이다. 결정·수용 기준·실측 질문 11개는 REQUIREMENTS_AGENT A-006
-  - **① 상태(2026-12-22)**: 스킬·응답 필드·테스트 구현, 서버 배포·커넥터 확인까지 끝(0.9.0-a006, 리비전 00013). 남은 것 = 스킬 업로드 → claude.ai 실측(Sonnet, 13회)
+  - **① 상태(2026-12-22)**: 스킬·응답 필드·테스트 구현, 서버 배포·커넥터 확인까지 끝(0.9.0-a006, 리비전 00013). 1차 실측 13회 중 11회 합격 → SKILL.md '답의 모양' 수정. 남은 것 = 다시 업로드 → S1 3회ㆍK1 1회
 - [ ] **A-010 별지 6호서식 물질 상수 데이터** — 6호의 물질 상수 9칸을 공식 원천에서 CAS별로 모아 `assets/form6/form6_constants.json`(생성물)로.
   계기: 사용자가 준 인수인계 패키지(`temp/form6_handoff/`, 사업장 실명 자료 — 커밋 안 함). 결정·수용 기준·실측 수치는 REQUIREMENTS_AGENT A-010.
   **끝난 것**: 9칸 생성(별표 2·3, CAS 1,551) / 도구 `get_form6_constants`(커넥터 실측 통과 2026-10-20) / 비중 5건 보정(이력 `docs/FORM6_CORRECTIONS.md`) /
@@ -83,7 +83,7 @@
 
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
-- (A-006) `temp/skill_zips/quantity-check.zip`을 claude.ai에 올리고 Sonnet 새 대화로 11문항 13회 실측 — 질문·합격 조건은 REQUIREMENTS_AGENT A-006 표(염산 S1을 3회 먼저)
+- (A-006) `temp/skill_zips/quantity-check.zip`을 claude.ai에 다시 올리고(1차 뒤 문구 수정본) Sonnet 새 대화로 S1 3회·K1 1회 재실측 — K1은 `calc_writing_level` 호출이 보이는지도. 합격 조건은 REQUIREMENTS_AGENT A-006 표
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (F-010, 할 일) Anthropic 콘솔 findchem 워크스페이스에 지출 한도가 걸려 있는지 확인 — 중계가 이미 배포돼 있어 최악의 비용을 묶는 것은 이것뿐이다
 - (F-010) `/assist/messages`가 200으로 끝까지 스트리밍되는지(503이면 키 미적용) — 웹에서 재려면 master의 ⑶(중계 주소 주입)이 먼저라 순서부터 정한다
