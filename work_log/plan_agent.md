@@ -86,7 +86,7 @@
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
 - (A-006, 답 대기) 전문가에게 질문을 보냈다(사용자 2026-12-22) — `docs/expert_questions_A006.md` 30개(급하면 A 9개만). 답은 `expert_questions_A006_notes.md` 1절에 적고 원래 번호의 문서를 고친다
-- (A-005) 배포됨(00014) — 커넥터를 해제 → 재연결하고 `draft-check` 스킬(`python scripts/pack_skill.py draft-check`)을 올려, 사례 A 초안으로 새 대화 1회 — 잘못 옮긴 칸ㆍ놓친 불일치ㆍ지어낸 값을 센다
+- (A-005) 1차 실측 놓친 것 0ㆍ지어낸 값 0, 보고 형식은 고침 — 고친 `draft-check`를 다시 올려 사례 A 초안으로 새 대화 1회. 도구 입력(`rows`ㆍ`totals`) JSON도 받아 잘못 옮긴 칸을 센다
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (F-010, 할 일) Anthropic 콘솔 findchem 워크스페이스에 지출 한도가 걸려 있는지 확인 — 중계가 이미 배포돼 있어 최악의 비용을 묶는 것은 이것뿐이다
 - (F-010) `/assist/messages`가 200으로 끝까지 스트리밍되는지(503이면 키 미적용) — 웹에서 재려면 master의 ⑶(중계 주소 주입)이 먼저라 순서부터 정한다

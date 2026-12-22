@@ -320,7 +320,7 @@ void main() {
     });
   });
 
-  test('스킬 draft-check — 머리말 두 칸, 쓰는 도구가 목록에 있고, 네 가지 지시가 있다', () {
+  test('스킬 draft-check — 머리말 두 칸, 쓰는 도구가 목록에 있고, 네 가지 지시와 실측에서 고친 지시가 있다', () {
     final text = File('agent_skills/draft-check/SKILL.md').readAsStringSync().replaceAll('\r\n', '\n');
     final lines = text.split('\n');
     final head = lines.sublist(1, lines.indexOf('---', 1));
@@ -329,7 +329,11 @@ void main() {
     final served = {for (final t in mcpToolDefinitions()) t['name']};
     expect(text, contains('`verify_draft`'));
     expect(served, contains('verify_draft'));
-    for (final rule in ['적힌 글자 그대로', '못 읽은 칸', '원문을 다시', '고칠 값을 정하지 않는다']) {
+    for (final rule in [
+      '적힌 글자 그대로', '못 읽은 칸', '원문을 다시', '고칠 값을 정하지 않는다', //
+      // 1차 실측(2026-12-22)에서 어긴 것
+      '짝을 잃은 설비를 잇는다', '넣지 않은 행은 하나도 빠짐없이', '`findings`에 있는 것만', '직접 읽다 찾은 것', '위치(쪽ㆍ행)',
+    ]) {
       expect(text, contains(rule));
     }
   });
