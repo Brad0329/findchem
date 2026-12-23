@@ -84,6 +84,8 @@ python scripts/measure_approvals.py
 
 - 규칙: **`.claude/settings.local.json`의 `permissions.allow`에만** 넣는다 — `settings.json`의
   `allow`는 이 환경에서 효력이 없다(실측). 패턴에 역슬래시를 쓰지 않는다(슬래시 경로).
+- **차단 훅은 2026-12-23부터 전부 등록을 풀어 둔 상태다**(auto 모드 시험, 노하우 `[H22]`) — 아래는 되살릴 때의 설명이다.
+  점검할 때 `[실측]`에 셸 명령이 있는지부터 보고, 0건이면 처방을 만들지 않는다.
 - 훅: 동봉 차단 훅은 **최대 6종**(`no_redundant_cd`(cd 복합·루트 `git -C`)·`no_output_filter`·`no_inline_python`·
   `no_scratchpad_path`·`no_shell_file_write` + 선택형 `no_targeted_flutter_test` — Flutter가 아니면 초기화 때 지운다).
   findchem은 `no_commit_m`을 더했다(2026-09-15).
@@ -134,4 +136,3 @@ git commit -F .commit_msg.txt
 
 - `docs/playbooks/노하우_승인_대기_최소화.md` — 규칙 작성법, 안 걸리는 호출 형태, 측정법
 - `CLAUDE.md` '작업 속도 규칙' / '허용의 기준은 위험이다'(불변 규칙)
-

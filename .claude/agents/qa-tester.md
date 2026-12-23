@@ -10,9 +10,7 @@ tools: Read, Grep, Glob, Bash, Write
 ## 점검용 일회성 스크립트 — `scripts/_tmp/`에만, `Write` 도구로
 - **`Write`는 `scripts/_tmp/` 아래에만 쓴다**(gitignore). 소스·테스트·문서·설정은 쓰지 않는다 — 고칠 것이 보이면
   고치지 말고 보고한다.
-- 셸로 파일을 만들지 않는다(`cat > … <<EOF`·`sed -i`는 훅이 막는다). `Write`로 만든 뒤 루트에서
-  `python scripts/_tmp/<이름>.py`로 부른다. `cd X && …`로 옮겨 가지 않는다(훅이 막는다) — 경로를 인자로.
-- 왜: 셸 파일 쓰기와 `cd` 복합이 서브에이전트 승인 대기의 최대 원인이었다(노하우_승인_대기_최소화 `[H19]`).
+- 저장소 루트에서 `python scripts/_tmp/<이름>.py`로 부르고 경로는 인자로 넘긴다.
 
 ## 테스트 규약 (CLAUDE.md '테스트 규칙'과 같은 명령을 쓴다)
 - 자동화 테스트 실행: `flutter test`(인자 없이 전체만) + `python -m pytest tests/ -q`(동봉 파이썬 도구·규칙 개수 게이트)
@@ -20,8 +18,7 @@ tools: Read, Grep, Glob, Bash, Write
 - 빌드(Phase가 요구할 때): `flutter build apk --split-per-abi`, `flutter build web`
 - 통합 시나리오: REQUIREMENTS 수용 기준의 입력→결과를 사용자가 밟는 순서대로 실제로 확인한다
 - 이번 Phase의 **수용 기준(REQUIREMENTS.md)** 중 자동 검증 가능한 것은 실제 실행으로 확인
-- **명령은 저장소 루트에서 맨몸으로 부른다** — 작업 디렉토리가 이미 루트다. `git -C <경로>`·`cd … &&`를 붙이면
-  허용 규칙에 안 걸려 매번 승인 창이 뜬다(Phase 002 실측 3건). 이 둘과 출력 자르기(`2>&1`·`| tail`)·`python -c`는 훅이 막는다
+- 명령은 저장소 루트에서 부른다(작업 디렉토리가 이미 루트다). 실패 원인이 잘려 나가지 않게 테스트 출력을 자르지 않는다
 
 ## 판정 규칙
 - 하나라도 실패 = **불합격**. "대체로 통과"는 없다.
