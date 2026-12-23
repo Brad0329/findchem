@@ -97,7 +97,10 @@
   master에 push하면 문서만 바꿔도 웹 배포가 돈다(`deploy-web.yml`에 경로 조건이 없다)
   - 빠진 실테스트를 plan.md '사용자 실테스트 대기'에: F-006(받기 → 덮어 설치 → 버전·저장 목록) / F-008(웹 C1·D3·고장 상태, 폰)
   - plan.md F-010 줄은 아직 "다음은 ⑵"라고 적혀 있다 — ⑵는 서버 배포까지 끝났다(2026-10-12)
-  - F 번호 표를 CLAUDE.md에서 REQUIREMENTS.md '기능 목차'로. REQUIREMENTS.md 머리말과 `spec-reconciler.md`의 "ID 대장"도 고친다
+  - F 번호 표 이관은 끝났다(2026-12-23, REQUIREMENTS.md '기능 목차'). 다만 master의 CLAUDE.md는 합칠 때까지 옛 판이다 —
+    그 사이 master에서 F 번호·상태를 바꾸면 합칠 때 두 표를 대조한다
+  - `lib/assist/llm_client.dart`를 Opus 5.6에 맞추기(2026-12-23 조사): 빈 thinking 블록을 버리지 않고 그대로 돌려보낸다(버리면 400,
+    `test/assist/session_test.dart`가 옛 동작을 고정한다) / `refusal` stop_reason 처리 / 기본 effort. 모델을 바꾸기 전에 한다
   - plan.md 접기: Phase 001~006과 F-003·F-004·F-005. F-006 하위 줄 중 "저위험 트랙… 수용 기준은 REQUIREMENTS F-005"부터는 내용이 F-005 것이다
   - plan.md '실테스트 대기'의 취소선 10건은 통과한 것 — 함정(Excel '텍스트 나누기', MCP 커넥터 토글, 서명 키 교체)만 남기고 지운다
   - plan.md '보류 항목'의 끝난 MCP spike 기록을 `spike_mcp.md`로 옮길지 사용자에게 묻는다

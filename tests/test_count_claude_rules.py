@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from count_claude_rules import DEFAULT_CAP, ROOT, expiry_lines, rule_lines  # noqa: E402
+from count_claude_rules import DEFAULT_CAP, MAX_LINES, ROOT, body_lines, expiry_lines, rule_lines  # noqa: E402
 
 
 def test_글머리와_번호를_센다():
@@ -38,6 +38,15 @@ def test_만료_표시는_이어지는_줄에서도_찾고_초기화_블록은_�
     text = ("- 초기화 ⏳만료: 이건 빼야 한다\n<!-- 초기화 블록 끝 -->\n"
             "- 규칙\n  ⏳만료: 채워지면 지운다\n본문 ⏳만료: 글머리 아님\n- 모래시계(⏳) 설명 줄\n")
     assert expiry_lines(text) == ["⏳만료: 채워지면 지운다", "본문 ⏳만료: 글머리 아님"]
+
+
+def test_줄_수는_빈_줄을_세고_초기화_블록은_뺀다():
+    assert len(body_lines("초기화\n<!-- 초기화 블록 끝 -->\n# 제목\n\n- 규칙\n")) == 3
+
+
+def test_실제_CLAUDE_md가_줄_수_상한_이내다():
+    n = len(body_lines((ROOT / "CLAUDE.md").read_text(encoding="utf-8")))
+    assert 0 < n <= MAX_LINES, f"CLAUDE.md {n}줄 > 상한 {MAX_LINES}줄 — 이관할 것"
 
 
 def test_실제_CLAUDE_md가_상한_이내다():

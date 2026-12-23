@@ -1,8 +1,13 @@
-"""CLAUDE.md의 규칙 개수를 세어 상한과 비교한다 (Phase 종료 점검용).
+"""CLAUDE.md의 줄 수와 규칙 개수를 세어 상한과 비교한다 (Phase 종료 점검용).
 
-## 왜 바이트가 아니라 개수인가 (2026-09-05 교체)
+## 줄 수 상한 (2026-12-23 추가)
 
-준수율을 떨어뜨리는 것은 파일 크기가 아니라 **지시문 개수**다. 최상위 모델도 지시문 150~200개
+Claude Code 공식 문서가 200줄 미만을 권한다 — 길면 준수율이 떨어진다. 빈 줄도 센다(편집기가 보여 주는 줄 수와 같다).
+초기화 블록은 개수와 같이 뺀다.
+
+## 왜 개수도 세나 (2026-09-05 — 당시에는 크기를 버리고 개수만 셌다)
+
+**지시문 개수**도 준수율을 떨어뜨린다. 최상위 모델도 지시문 150~200개
 부근부터 준수율이 급락하고 앞쪽 지시문을 더 잘 지킨다(IFScale, arXiv 2507.11538). Claude Code
 세션 1,650건을 분석한 요인 연구(arXiv 2605.10039)에서는 설정 파일 크기가 준수율에 효과가 없었다.
 Claude Code 시스템 프롬프트가 이미 약 50개를 쓰므로 CLAUDE.md 예산은 100개 안팎이다.
@@ -36,8 +41,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CAP = 100
+MAX_LINES = 199  # 200줄 미만
 INIT_END_MARKER = "초기화 블록 끝"
-# 한 번 통과하면 끝나는 게이트에 붙는 표시 — 조건이 채워지면 그 문장을 지운다(CLAUDE.md '비대화 방지')
+# 한 번 통과하면 끝나는 게이트에 붙는 표시 — 조건이 채워지면 그 문장을 지운다
 EXPIRY_MARKER = "⏳만료:"
 
 BULLET = re.compile(r"^\s*(- |\d+\. )")
@@ -46,13 +52,18 @@ TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:\-|]+\|?\s*$")
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")
 
 
-def rule_lines(text: str) -> list[str]:
-    """규칙으로 세는 줄만 돌려준다. 테스트가 이 함수를 직접 부른다."""
+def body_lines(text: str) -> list[str]:
+    """초기화 블록을 뺀 전체 줄(빈 줄 포함)."""
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if INIT_END_MARKER in line:
-            lines = lines[i + 1:]
-            break
+            return lines[i + 1:]
+    return lines
+
+
+def rule_lines(text: str) -> list[str]:
+    """규칙으로 세는 줄만 돌려준다. 테스트가 이 함수를 직접 부른다."""
+    lines = body_lines(text)
     out: list[str] = []
     for i, line in enumerate(lines):
         if PLACEHOLDER.search(line):
@@ -69,12 +80,7 @@ def rule_lines(text: str) -> list[str]:
 
 def expiry_lines(text: str) -> list[str]:
     """만료 표시가 붙은 줄(초기화 블록 뒤). 글머리가 아닌 이어지는 줄에도 붙으므로 전 줄을 훑는다."""
-    lines = text.splitlines()
-    for i, line in enumerate(lines):
-        if INIT_END_MARKER in line:
-            lines = lines[i + 1:]
-            break
-    return [line.strip() for line in lines if EXPIRY_MARKER in line]
+    return [line.strip() for line in body_lines(text) if EXPIRY_MARKER in line]
 
 
 def main() -> int:
@@ -95,15 +101,17 @@ def main() -> int:
         # 0건은 '깨끗함'이 아니라 실패다 — 형식이 바뀌었거나 엉뚱한 파일을 본 것이다.
         raise SystemExit(f"★ 규칙을 한 건도 세지 못했다: {path}")
 
-    verdict = "초과 — 이관할 것" if n > args.cap else "이내"
-    print(f"[{path.name}] 규칙 {n}개 / 상한 {args.cap}개 → {verdict}")
+    total = len(body_lines(text))
+    over = n > args.cap or total > MAX_LINES
+    verdict = "초과 — 이관할 것" if over else "이내"
+    print(f"[{path.name}] {total}줄 / 상한 {MAX_LINES}줄, 규칙 {n}개 / 상한 {args.cap}개 → {verdict}")
     expiring = expiry_lines(text)
     if expiring:
         print(f"  만료 표시 {len(expiring)}개 — 조건이 채워졌으면 그 문장을 지운다:")
         for line in expiring:
             print(f"    {line}")
-    if n > args.cap:
-        print("  이관 절차: CLAUDE.md 'CLAUDE.md 비대화 방지' ①②③")
+    if over:
+        print("  이관할 곳: CLAUDE.md 'CLAUDE.md 비대화 방지'")
         return 1
     return 0
 
