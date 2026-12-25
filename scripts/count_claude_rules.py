@@ -88,9 +88,8 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("path", nargs="?", default=str(ROOT / "CLAUDE.md"))
     ap.add_argument("--cap", type=int, default=DEFAULT_CAP)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # parse_args 앞 — --help 출력도 cp949 콘솔에서 죽지 않게
     args = ap.parse_args()
-
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     path = Path(args.path)
     if not path.exists():
