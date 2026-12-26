@@ -97,7 +97,7 @@
 
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
-- (A-012 ①) PC 실측 불합격(2026-12-26, 26건 중 결론 없이 끝남 3ㆍ연결용 스킬 안 불림 1. 매뉴얼에 한 줄을 넣어도 안 막혔다). 다음: 옛 스킬로 같은 질문을 던져 원인을 가른다. 폰ㆍCowork 각 1건과 커넥터 끈 상태도 남음 — `docs/test_A012_step1.md`. 통과 전에는 ②로 가지 않는다
+- (A-012 ①) PC 실측 불합격(2026-12-26, 결론 없이 끝남 3/25ㆍ연결용 스킬 안 불림 1/26). 옛 스킬 대조는 0/8ㆍ0/8이고 진행 상황 문장도 매뉴얼 방식에서만 나온다(18/25 대 0/8) → 내려주는 방식을 고쳐 다시 잰다. 폰ㆍCowork 각 1건과 커넥터 끈 상태도 남음 — `docs/test_A012_step1.md`. 통과 전에는 ②로 가지 않는다
 - (A-006, 답 대기) 전문가에게 질문을 보냈다(사용자 2026-12-22) — `docs/expert_questions_A006.md` 30개(급하면 A 9개만). 답은 `expert_questions_A006_notes.md` 1절에 적고 원래 번호의 문서를 고친다
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (F-010) `/assist/messages`가 200으로 끝까지 스트리밍되는지(503이면 키 미적용) — 웹에서 재려면 master의 ⑶(중계 주소 주입)이 먼저라 순서부터 정한다
@@ -155,6 +155,8 @@
 - **클라우드 세션의 gcloud는 `env -u CLOUDSDK_AUTH_ACCESS_TOKEN`으로 부른다** — 환경이 넣은 토큰이 서비스 계정을 덮어써 인증이 실패한다(스크립트에는 반영됨)
 - **배포**: `bash scripts/gcp_auth.sh`(클라우드 세션만) → `bash scripts/deploy_mcp.sh`. 클라우드는 환경 변수 `GCP_SA_KEY_B64`·`GCP_PROJECT`가 필요하고
   바꾸면 새 세션부터 적용된다(값은 출력 금지). Windows PC는 로컬 gcloud 로그인으로 되고 서비스 계정 키가 필요 없다
+- **매뉴얼 본문에 "예고로 끝내지 말고 결론부터"를 넣는 것으로는 못 막았다**(A-012 ① 2026-12-26, 넣은 뒤에도 7건 중 2건) — 같은 본문이 옛 스킬에서는 8건 모두 정상이었다.
+  본문 문구보다 내려주는 방식(도구 응답 모양ㆍ연결용 스킬의 글)을 먼저 본다
 - **시험용 서버와 되돌리기**(A-012, 2026-12-26 시험용에서 해 봄) — `bash scripts/deploy_mcp.sh --test` → `findchem-mcp-test`,
   주소 `https://findchem-mcp-test-26084771400.asia-northeast3.run.app/mcp`. 되돌리기(운영은 서비스 이름만 `findchem-mcp`):
   `gcloud run revisions list --service findchem-mcp-test --region asia-northeast3` →
