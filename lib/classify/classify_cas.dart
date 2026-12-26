@@ -137,30 +137,30 @@ const _shortClass = {
   ChemClass.eco: '생태',
 };
 
-/// 별표2 행의 구분 → 함량기준 앞말. 별표3 행은 구분이 빈 문자열이다.
-const _kindLabel = {'': '사고대비', '급성': '급성', '만성': '만성', '생태': '생태'};
+final _number = RegExp(r'^[0-9.]+$');
 
-/// '함량기준 25% 이상' / '함량기준 급성 10% / 만성 0.1% 이상'. 함량기준이 없으면 null.
+/// '함량기준 25% 이상' / '함량기준 급성·생태 1% / 만성 10% 이상'. 함량기준이 없으면 null.
+/// 별표3 행은 구분이 빈 문자열이라 '사고대비'로 적는다. 숫자가 아닌 원문('70% 초과')에는 %를 붙이지 않는다.
 String? _contentRemark(List<Entry> live) {
   // 레코드 집합이라 같은 (구분, 함량기준)은 한 번만, 처음 나온 순서대로 남는다.
   final pairs = {
     for (final e in live)
       for (final r in e.rows)
-        if (_kindLabel[r.kind] case final label? when r.content.isNotEmpty) (label, r.content),
+        if (r.content.isNotEmpty)
+          (r.kind.isEmpty ? '사고대비' : r.kind.replaceAll(',', '·'), _number.hasMatch(r.content) ? '${r.content}%' : r.content),
   };
   if (pairs.isEmpty) return null;
-  if (pairs.length == 1) return '함량기준 ${pairs.single.$2}% 이상';
-  return '함량기준 ${pairs.map((p) => '${p.$1} ${p.$2}%').join(' / ')} 이상';
+  if (pairs.length == 1) return '함량기준 ${pairs.single.$2} 이상';
+  return '함량기준 ${pairs.map((p) => '${p.$1} ${p.$2}').join(' / ')} 이상';
 }
 
 /// 비고 조각 — 순서가 표에 나오는 순서다.
 List<String> _remarks(String raw, String cas, List<Entry> live, {required bool checksumOk, required SearchIndex index}) {
   final hits = [for (final e in live) index.hitOf(e)];
-  final kinds = {for (final e in live) for (final r in e.rows) r.kind};
   return [
     ?_contentRemark(live),
-    if (kinds.contains('저확산')) '저확산 구분 행 있음(성상 확인 필요)',
-    if (kinds.contains('용액')) '용액 구분 행 있음',
+    if (live.any((e) => e.rows.any(isLowDiffusionRow))) '저확산 구분 행 있음(성상 확인 필요)',
+    if (live.any((e) => e.rows.any((r) => isSolutionRow(e, r)))) '용액 구분 행 있음',
     if (hits.any((h) => h.priority))
       '규정수량은 사고대비물질(별표 3) 우선 적용'
     else if (hits.any((h) => h.referenceNote))

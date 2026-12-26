@@ -190,6 +190,40 @@ void main() {
       }
     });
 
+    test('구분이 묶인 행의 함량기준도 나온다(K1)', () {
+      expect(text('85-00-7').$2, startsWith('함량기준 급성·생태 1% / 만성 10% 이상'));
+      expect(text('333-41-5').$2, '함량기준 25% 이상');
+    });
+
+    test('별표 3 용액 행도 알린다 — 염화수소(K2)', () {
+      expect(one('7647-01-0')['remarks'], contains('용액 구분 행 있음'));
+    });
+
+    test('숫자가 아닌 함량기준에는 %를 덧붙이지 않는다 — 질산(K3)', () {
+      expect((one('7697-37-2')['remarks']! as List).first, '함량기준 사고대비 10% / 사고대비 70% 초과 / 급성 10% 이상');
+    });
+
+    test('번들의 모든 CAS — 행의 함량기준이 비고에서 빠지지 않는다', () {
+      final allCas = {for (final e in ds.entries) ...e.cas}.toList();
+      var checked = 0;
+      for (var s = 0; s < allCas.length; s += classifyCasCap) {
+        for (final i in items(allCas.sublist(s, (s + classifyCasCap).clamp(0, allCas.length)))) {
+          final rows = {
+            for (final e in entriesOf(i))
+              for (final (kind, content) in rowsOf(e))
+                if (content.isNotEmpty) (kind.isEmpty ? '사고대비' : kind.replaceAll(',', '·'), content.replaceAll('%', '')),
+          };
+          if (rows.isEmpty) continue;
+          final crit = (i['remarks']! as List).cast<String>().singleWhere((r) => r.startsWith('함량기준 ')).replaceAll('%', '');
+          for (final (kind, content) in rows) {
+            expect(' $crit ', contains(rows.length == 1 ? ' $content ' : ' $kind $content '), reason: '${i['cas']}');
+          }
+          checked++;
+        }
+      }
+      expect(checked, greaterThan(1500));
+    });
+
     test('모든 항목에 있다 — 문자열이 아닌 입력도, 비고가 없으면 빈 배열', () {
       for (final i in items(['107-13-1', '123-86-4', 'abc', 42])) {
         expect(i['class_label'], allOf(isA<String>(), isNotEmpty));
