@@ -4,7 +4,8 @@
 #   bash scripts/gcp_auth.sh          # 세션마다 한 번(gcloud 로그인)
 #   bash scripts/deploy_mcp.sh        # 컴파일 → 이미지(Cloud Build) → Cloud Run
 #   bash scripts/deploy_mcp.sh --test         # 같은 것을 시험용 서비스 findchem-mcp-test에(A-012 M4 — 운영은 건드리지 않는다)
-#   bash scripts/deploy_mcp.sh --stage-only   # build/mcp/ 에 이미지 재료만 만든다(배포 안 함)
+#                                               매뉴얼 도구 get_manual은 시험용에만 들어간다(A-012 ① 중단 2026-12-26)
+#   bash scripts/deploy_mcp.sh --stage-only   # build/mcp/ 에 이미지 재료만 만든다(배포 안 함, 시험용과 같은 재료)
 #
 # 이미지 재료는 build/mcp/(gitignore)에 모은다: 이 컨테이너에서 `dart compile exe`한 실행 파일 + 번들 JSON + 매뉴얼(A-012) + Dockerfile.
 # 컴파일을 Cloud Build에서 하지 않는 이유: pubspec이 Flutter SDK에 의존해 dart 이미지에서 `pub get`이 안 된다.
@@ -20,14 +21,15 @@ set -euo pipefail
 # 옵션은 하나만 받는다. 모르는 옵션을 흘려보내면 오타(--tset) 하나로 운영에 배포된다.
 service="findchem-mcp"
 stage_only=""
+manuals=""
 if [ "$#" -gt 1 ]; then
   echo "오류: 옵션은 하나만 받는다($*) — 배포하지 않았다" >&2
   exit 2
 fi
 if [ "$#" -eq 1 ]; then
   case "$1" in
-    --test) service="findchem-mcp-test" ;;
-    --stage-only) stage_only=1 ;;
+    --test) service="findchem-mcp-test"; manuals=1 ;;
+    --stage-only) stage_only=1; manuals=1 ;;
     *)
       echo "오류: 모르는 옵션 '$1' — 배포하지 않았다(쓸 수 있는 것: --test, --stage-only)" >&2
       exit 2
@@ -48,7 +50,9 @@ fi
 dart compile exe $target_flags scripts/mcp_http_server.dart -o "$stage/server"
 cp assets/data/findchem_data.json "$stage/findchem_data.json"
 cp assets/form6/form6_constants.json "$stage/form6_constants.json"
-cp -r agent_skills/manuals "$stage/manuals"
+if [ -n "$manuals" ]; then
+  cp -r agent_skills/manuals "$stage/manuals"
+fi
 cat > "$stage/Dockerfile" <<'EOF'
 # dart 이미지는 /runtime(실행 파일이 쓰는 최소 libc)만 빌려 온다.
 FROM dart:stable AS runtime
@@ -61,12 +65,16 @@ COPY --from=runtime /runtime/ /
 COPY --from=runtime /app/server /app/server
 COPY findchem_data.json /app/findchem_data.json
 COPY form6_constants.json /app/form6_constants.json
-COPY manuals /app/manuals
 ENV FINDCHEM_DATA=/app/findchem_data.json
 ENV FORM6_DATA=/app/form6_constants.json
-ENV MANUALS_DIR=/app/manuals
-CMD ["/app/server"]
 EOF
+# 운영은 빈 값을 넣어 일부러 끈다 — 변수를 빼면 서버가 기본 폴더를 찾다 기동을 거부한다.
+if [ -n "$manuals" ]; then
+  printf 'COPY manuals /app/manuals\nENV MANUALS_DIR=/app/manuals\n' >> "$stage/Dockerfile"
+else
+  printf 'ENV MANUALS_DIR=""\n' >> "$stage/Dockerfile"
+fi
+printf 'CMD ["/app/server"]\n' >> "$stage/Dockerfile"
 echo "이미지 재료: $stage ($(du -sh "$stage" | cut -f1))"
 
 if [ -n "$stage_only" ]; then

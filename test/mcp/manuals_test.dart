@@ -94,6 +94,19 @@ void main() {
       expect(logs.single, allOf(contains('quantity-check'), contains(version)));
     });
 
+    test('매뉴얼 없이 뜬 서버(운영) — 도구 목록에 get_manual이 없고 앞 8개만', () {
+      final ds = Dataset.fromJson((jsonDecode(_read('assets/data/findchem_data.json')) as Map).cast<String, Object?>());
+      List<Object?> served(Manuals? m) {
+        final h = McpHandler(ds, version: 'test', log: logs.add, manuals: m);
+        final r = h.handleMessage({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})!['result']! as Map;
+        return [for (final t in r['tools'] as List) (t as Map)['name']];
+      }
+
+      final all = served(Manuals.load(_dir));
+      expect(all.last, 'get_manual');
+      expect(served(null), all.sublist(0, 8));
+    });
+
     test('도구 설명·입력 설명에 업무 이름이 없다(M3)', () {
       final d = jsonEncode(manualToolDefinitions());
       for (final word in [...names, '규정수량', '판정', '초안', '점검', 'MSDS', '별지', '계획서', '도면']) {

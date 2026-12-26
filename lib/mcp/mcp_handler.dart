@@ -41,7 +41,7 @@ class McpHandler {
   final void Function(String message) log;
   final AssistTools _tools;
 
-  /// A-012 업무 매뉴얼 — 기동할 때 읽어 둔 것(진입점은 못 읽으면 뜨지 않는다). 없으면 `get_manual`만 실패로 답한다.
+  /// A-012 업무 매뉴얼 — 기동할 때 읽어 둔 것(진입점은 못 읽으면 뜨지 않는다). null이면 `get_manual`을 목록에서 뺀다(운영 — A-012 ① 중단).
   final Manuals? manuals;
 
   /// A-010 6호 상수 생성물. 없으면 `get_form6_constants`만 실패로 답한다(E5).
@@ -94,7 +94,7 @@ class McpHandler {
       case 'ping':
         return _result(id, const <String, Object?>{});
       case 'tools/list':
-        return _result(id, {'tools': mcpToolDefinitions()});
+        return _result(id, {'tools': mcpToolDefinitions(withManuals: manuals != null)});
       case 'tools/call':
         return _toolsCall(id, params);
       default:
@@ -174,7 +174,7 @@ class McpHandler {
 /// A-008 분류 도구는 그 뒤(설명 원본은 `lib/classify/classify_cas.dart`), A-010 6호 도구 2개가 그 뒤
 /// (`lib/form6/form6_tool.dart`, `lib/form6/form6_rows.dart`), A-005 검증 도구(`lib/verify/verify_draft.dart`),
 /// A-012 매뉴얼 도구가 맨 뒤(`lib/mcp/manuals.dart`).
-List<Map<String, Object?>> mcpToolDefinitions() => [
+List<Map<String, Object?>> mcpToolDefinitions({bool withManuals = true}) => [
       for (final t in [
         ...assistToolDefinitions(),
         ...calcToolDefinitions(),
@@ -182,7 +182,7 @@ List<Map<String, Object?>> mcpToolDefinitions() => [
         ...form6ToolDefinitions(),
         ...form6RowsToolDefinitions(),
         ...verifyToolDefinitions(),
-        ...manualToolDefinitions(),
+        if (withManuals) ...manualToolDefinitions(),
       ])
         {
           'name': t['name'],

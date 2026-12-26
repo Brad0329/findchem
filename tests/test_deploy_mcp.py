@@ -75,12 +75,22 @@ def test_시험용_옵션은_시험용_서비스만_부른다(run):
     r, calls = run("--test")
     assert r.returncode == 0, r.stderr
     assert _services(calls) == ["findchem-mcp-test"] * 2
+    assert (run.dir / "build/mcp/manuals").is_dir()
 
 
 def test_옵션_없으면_운영_서비스(run):
     r, calls = run()
     assert r.returncode == 0, r.stderr
     assert _services(calls) == ["findchem-mcp"] * 2
+
+
+def test_운영에는_매뉴얼이_들어가지_않는다(run):
+    r, _ = run()
+    assert r.returncode == 0, r.stderr
+    docker = (run.dir / "build/mcp/Dockerfile").read_text(encoding="utf-8")
+    assert not (run.dir / "build/mcp/manuals").exists()
+    assert 'ENV MANUALS_DIR=""\n' in docker and "COPY manuals" not in docker
+    assert docker.rstrip().endswith('CMD ["/app/server"]')
 
 
 @pytest.mark.parametrize("args", [("--tset",), ("test",), ("",), ("--test", "--stage-only")])
