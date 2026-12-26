@@ -12,6 +12,16 @@ import 'package:findchem/parser/models.dart';
 import 'package:findchem/search/search.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// "같은 글인가"만 보는 지문 — 설명 전문을 테스트에 옮겨 적지 않으려고 쓴다.
+String _fnv1a64(String text) {
+  var h = 0xcbf29ce484222325;
+  for (final b in utf8.encode(text)) {
+    h = (h ^ b) * 0x100000001b3;
+  }
+  String hex(int v) => v.toRadixString(16).padLeft(8, '0');
+  return hex(h >>> 32) + hex(h & 0xffffffff);
+}
+
 void main() {
   late Dataset ds;
   late McpHandler mcp;
@@ -58,6 +68,11 @@ void main() {
         expect(tools[i]['description'], defs[i]['description']);
         expect(jsonEncode(tools[i]['inputSchema']), jsonEncode(defs[i]['input_schema']));
       }
+    });
+
+    test('도구 8개의 이름·설명·입력이 2026-12-26 배포본(0.10.0-a005)과 같다', () {
+      // 값이 달라졌으면 도구 설명을 바꾼 것이다. 일부러 바꿨다면 전문가가 커넥터를 재연결해야 하는지 보고 값을 고친다.
+      expect(_fnv1a64(jsonEncode(mcpToolDefinitions())), 'e4f80efcc3822828');
     });
 
     test('tools/call search_chemical 50-00-0 — 앱과 같은 응답 JSON', () {
