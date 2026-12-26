@@ -116,7 +116,7 @@ Flutter(Android + 웹 한 벌), 서버 없음, 데이터는 JSON으로 번들해
   docs/                ← REQUIREMENTS.md, SCHEMA.md, design/, playbooks/, 학습노트/(사용자 본인 학습용 — 제품 문서 아님)
   work_log/            ← plan.md, plan_agent.md, Phase_XXX.md
   scripts/             ← 빌드·유틸 스크립트
-  agent_skills/        ← claude.ai에 올리는 스킬(에이전트 트랙 — .claude/skills는 개발용)
+  agent_skills/        ← claude.ai에 올리는 스킬 + manuals/(서버가 `get_manual`로 주는 매뉴얼 원본, A-012)(에이전트 트랙 — .claude/skills는 개발용)
   .github/workflows/   ← 웹을 GitHub Pages에 배포
   ```
   **이 트리 밖에 새 최상위 디렉토리/파일을 만들지 않는다.** 필요하면 사용자 확인 후 이 목록부터 갱신한다.
@@ -127,7 +127,8 @@ Flutter(Android + 웹 한 벌), 서버 없음, 데이터는 JSON으로 번들해
   클라우드는 analyze·test·웹 빌드까지(Android SDK 없음).
 - **같은 규칙이 두 곳 이상에 구현되면** 그 사실을 여기 적고 두 구현을 대조하는 테스트를 반드시 만든다. 실물:
   PDF 추출 층(`lib/parser/pdf_extractor.dart`) ↔ pdfplumber 정답지(`scripts/oracle_pdf_cells.py`) — `test/parser/pdf_extractor_test.dart` /
-  규칙 원문(`lib/assist/rules.dart`) ↔ PDF 문단(`scripts/oracle_rule_text.py`) — `test/assist/rules_test.dart`
+  규칙 원문(`lib/assist/rules.dart`) ↔ PDF 문단(`scripts/oracle_rule_text.py`) — `test/assist/rules_test.dart` /
+  매뉴얼(`agent_skills/manuals/quantity-check.md`) ↔ 옛 스킬 본문(`agent_skills/quantity-check/SKILL.md`, A-012 ④까지) — `test/assist/quantity_skill_test.dart`
 
 ## 테스트 규칙
 - 본 스택: `flutter test`(파일을 지정해도 된다), 정적 분석 `flutter analyze`.

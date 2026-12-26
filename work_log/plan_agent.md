@@ -42,8 +42,9 @@
 - [x] **A-011 도면(PFD·P&ID) 정보 추출 → JSON 기초 자산** — 완료 2026-12-22(claude.ai 실측 C·B·A 합격, 용량 다름 46칸 도면 대조 = 추출 오류 0, 그림 확인은 Opus)
 - [ ] **A-012 업무 매뉴얼을 서버로** — 스킬 본문은 서버 도구 `get_manual`이 주고, 전문가의 Claude에는 짧은 연결용 스킬만 둔다(사용자 결정 2026-12-26).
   스펙·가정 M1~M5·수용 기준은 REQUIREMENTS_AGENT A-012. 전문가 답과 무관하게 할 수 있다
-  - [ ] 착수 전: 가정 M1~M5 사용자 확인(핵심은 M1 연결용 스킬 하나, M4 시험용 서버)
+  - [x] 착수 전: 가정 M1~M5 사용자 확인 — 2026-12-26 문서대로
   - [ ] ① 바탕 + `quantity-check` — 도구·연결용 스킬·시험용 서버. **실측(매번 받아 오는가 / 답이 같은가)을 통과해야 ②로 간다**
+    코드ㆍ시험용 배포는 끝(2026-12-26, 서버 0.11.0-a012, 운영에는 안 올림). 남은 것 = 사용자 실측(`docs/test_A012_step1.md`)
   - [ ] ② `draft-check`
   - [ ] ③ `msds-composition`·`form6-fill` — 문구·비고 로직을 서버 도구로, 엑셀 쓰기만 스킬에
   - [ ] ④ 전환 — 안내서 갱신, 전문가가 옮긴 뒤 옛 zip 내리기
@@ -96,6 +97,7 @@
 
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
+- (A-012 ①) 연결용 스킬 `findchem` + 시험용 커넥터로 실측 — 순서ㆍ질문ㆍ합격 조건은 `docs/test_A012_step1.md`. 통과 전에는 ②로 가지 않는다
 - (A-006, 답 대기) 전문가에게 질문을 보냈다(사용자 2026-12-22) — `docs/expert_questions_A006.md` 30개(급하면 A 9개만). 답은 `expert_questions_A006_notes.md` 1절에 적고 원래 번호의 문서를 고친다
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (F-010) `/assist/messages`가 200으로 끝까지 스트리밍되는지(503이면 키 미적용) — 웹에서 재려면 master의 ⑶(중계 주소 주입)이 먼저라 순서부터 정한다
@@ -153,6 +155,11 @@
 - **클라우드 세션의 gcloud는 `env -u CLOUDSDK_AUTH_ACCESS_TOKEN`으로 부른다** — 환경이 넣은 토큰이 서비스 계정을 덮어써 인증이 실패한다(스크립트에는 반영됨)
 - **배포**: `bash scripts/gcp_auth.sh`(클라우드 세션만) → `bash scripts/deploy_mcp.sh`. 클라우드는 환경 변수 `GCP_SA_KEY_B64`·`GCP_PROJECT`가 필요하고
   바꾸면 새 세션부터 적용된다(값은 출력 금지). Windows PC는 로컬 gcloud 로그인으로 되고 서비스 계정 키가 필요 없다
+- **시험용 서버와 되돌리기**(A-012, 2026-12-26 시험용에서 해 봄) — `bash scripts/deploy_mcp.sh --test` → `findchem-mcp-test`,
+  주소 `https://findchem-mcp-test-26084771400.asia-northeast3.run.app/mcp`. 되돌리기(운영은 서비스 이름만 `findchem-mcp`):
+  `gcloud run revisions list --service findchem-mcp-test --region asia-northeast3` →
+  `gcloud run services update-traffic findchem-mcp-test --region asia-northeast3 --to-revisions <리비전>=100`.
+  ★ 되돌린 뒤에는 트래픽이 그 리비전에 고정돼 **새로 배포해도 새 리비전이 받지 않는다** — 고친 판을 올린 뒤 `--to-latest`로 푼다
 - **Windows에서 올린 실행 파일은 실행 권한이 없다** — 첫 시도(`00009-btj`)가 `permission denied`로 기동 실패했다. Dockerfile에서 chmod, Linux가 아니면
   `--target-os linux`로 교차 컴파일하게 고쳤다(2026-10-23). 기동에 실패해도 앞 리비전이 계속 서빙해 중단은 없다
 - **클라우드 세션은 `*.run.app`에 못 간다**(네트워크 정책, curl·WebFetch 둘 다 403) — 서버 실측은 커넥터 도구를 불러서 한다
