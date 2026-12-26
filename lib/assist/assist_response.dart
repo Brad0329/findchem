@@ -35,6 +35,12 @@ const coverageStatement =
     '여기 없는 물질은 이 고시의 규정수량 대상이 아니다. '
     '다만 개별 CAS 없이 묶음으로 규정된 항목(염류ㆍ"~와 그 화합물")이 있어, CAS로 0건이면 물질명으로도 찾아본다.';
 
+/// 덮지 않는 것. 스킬이 안 불린 대화에서 모델이 위험물안전관리법 지정수량을 기억으로 덧붙였다(A-006, 2026-12-26 실측) —
+/// 스킬 문구는 그때 읽히지 않으므로 검색 응답에도 싣는다.
+const outOfScopeNote =
+    '다른 법령(위험물안전관리법 등)의 수량ㆍ분류ㆍ허가 여부는 이 조회에 없다. **답에 적지 않는다** — 기억이나 웹 검색으로 채우지도, '
+    '"참고로"를 붙여 적지도 않는다. "다른 법령은 이 조회의 범위 밖이니 따로 확인하라" 한 줄만 쓴다.';
+
 /// 커버리지 상태. 0건과 "부분 일치만 걸림"을 서로 다른 상태로 돌려준다(spike C1).
 enum Coverage {
   /// 질의가 물질명(국문ㆍ영문ㆍ원문) 또는 CAS와 정확히 일치하는 항목이 있다.
@@ -142,6 +148,7 @@ Map<String, Object?> searchResponse(SearchResult result, Dataset ds) {
       'status': coverage.id,
       'statement': coverageStatement,
       'note': coverage.note,
+      'outOfScope': outOfScopeNote,
       if (result.truncated)
         'truncationNote': '결과가 상한까지만 왔다 — 정확 일치 항목이 상한 밖에 있을 수 있으니 질의를 좁혀 다시 찾는다',
     },

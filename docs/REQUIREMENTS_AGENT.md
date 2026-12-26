@@ -308,6 +308,7 @@
     - [x] 머리말 칸은 `name`ㆍ`description`뿐이고 `name` = 폴더 이름(다른 칸이 있으면 claude.ai 업로드가 거부된다)
   - 도구 응답(테스트: `test/assist/assist_response_test.dart`, 실제 번들)
     - [x] `염산` → 307호의 `priorityEntries` = 별표3 42호, cas `7647-01-0`
+    - [x] 모든 검색 응답의 `coverage.outOfScope`에 "다른 법령의 수량ㆍ분류ㆍ허가 여부는 답에 적지 않는다"가 있다(2026-12-26 — 스킬이 안 불린 대화용. 시험용 서버에만)
     - [x] `95-48-7`(o-크레졸) → 392호의 `priorityEntries` = 별표3 27호, cas는 `108-39-4`만
     - [x] 전수: `referenceNote: true`인 항목마다 1개 이상 있고, 그 CAS로 검색하면 상한 10건 안에 그 별표3 항목이 있다. `false`인 항목에는 필드가 없다
     - [x] `legend`에 설명이 있다

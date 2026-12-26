@@ -33,6 +33,13 @@ void main() {
     }
   });
 
+  test('모든 응답에 다른 법령의 수치를 적지 말라는 안내가 있다(0건·부분 일치·정확 일치)', () {
+    for (final q in ['황산', '아세톤', '67-64-1', '']) {
+      expect(coverage(ask(q))['outOfScope'], outOfScopeNote, reason: q);
+    }
+    expect(outOfScopeNote, allOf(contains('다른 법령'), contains('답에 적지 않는다')));
+  });
+
   test("'황산' → exact", () {
     final r = ask('황산');
     expect(coverage(r)['status'], 'exact');
