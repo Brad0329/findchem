@@ -93,7 +93,7 @@
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (F-010) `/assist/messages`가 200으로 끝까지 스트리밍되는지(503이면 키 미적용) — 웹에서 재려면 master의 ⑶(중계 주소 주입)이 먼저라 순서부터 정한다
 - (A-001, 할 일) GCP 예산 알림을 켰는지 확인 — 2026-10-02에 안내만 했고 켰는지 확인한 기록이 없다
-- (A-005·A-009·A-010, 할 일) 고친 스킬 3개(draft-check·msds-composition·form6-fill)를 claude.ai에 다시 올리고, **findchem 커넥터를 끈 새 대화**에서 각각 부탁해 "커넥터를 켜 달라"고만 하고 끝나는지 확인 — 안내서의 받기 버튼은 아직 옛 zip이다
+- (A-005·A-009·A-010, 할 일) 고친 스킬 3개(draft-check·msds-composition·form6-fill)를 claude.ai에 다시 올리고, **findchem 커넥터를 끈 새 대화**에서 각각 부탁해 "커넥터를 켜 달라"고만 하고 끝나는지 확인 — zip은 안내서의 받기 버튼에 있다(릴리스 `skills-2026-12-26`)
 
 ## 보류 항목
 
@@ -155,8 +155,8 @@
 - **클라우드 프록시가 apis.data.go.kr 연결을 간헐적으로 끊는다**(첫 녹화 30회 중 9회) — 녹화 스크립트는 접속 실패만 3회까지 다시 부른다
 - **데스크톱 앱의 로컬 하네스(`claude_desktop_config.json`의 stdio findchem)는 원격 커넥터와 이름이 겹친다** — 그래서 지웠다. 다시 등록하면 이름을 달리한다
 - **스킬 올리기**: `python scripts/pack_skill.py <이름>` → `build/<이름>.zip` → claude.ai 사이드바 Plugins/Customize
-- **사용 안내서(도구 8개·스킬 5개 설명 HTML)는 저장소가 아니라 공개 아티팩트에 있다**: [FindChem 사용 안내서](https://claude.ai/artifact/EmCsj2wxp4hUoCN4cjDz9F)(2026-12-22 갱신).
-  받기 버튼은 GitHub 릴리스 `skills-2026-12-19`(msds-composition·form6-fill)·`skills-2026-12-22`(quantity-check·drawing-extract·draft-check)의 zip을 가리킨다 —
+- **사용 안내서(도구 8개·스킬 5개 설명 HTML)는 저장소가 아니라 공개 아티팩트에 있다**: [FindChem 사용 안내서](https://claude.ai/artifact/EmCsj2wxp4hUoCN4cjDz9F)(2026-12-26 갱신).
+  받기 버튼은 GitHub 릴리스 `skills-2026-12-26`(msds-composition·form6-fill·draft-check)·`skills-2026-12-22`(quantity-check·drawing-extract)의 zip을 가리킨다 —
   도구·스킬을 바꾸면 zip을 다시 올리고 안내서도 고친다. 스킬 릴리스는 `--latest=false`로 만든다(Latest는 앱 버전)
 - 버린 대안(서버 언어·호스팅): Python/TS 래퍼(Dart CLI를 subprocess로 — 느리고 런타임이 둘) / Cloudflare Workers(Dart 코드를 못 쓴다)
 - 버린 대안(파일 전달): 서버가 Drive에 올리기 — OAuth가 필요하고 Cowork의 Drive 커넥터가 대신한다
