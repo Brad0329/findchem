@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:findchem/calc/calc.dart' show CalcOutcome;
 import 'package:findchem/mcp/manuals.dart';
 import 'package:findchem/mcp/mcp_handler.dart';
 import 'package:findchem/parser/models.dart';
@@ -36,6 +37,9 @@ void main() {
     return (r['isError'] as bool, [for (final c in r['content'] as List) (c as Map)['text'] as String]);
   }
 
+  /// 목록 응답 — 매뉴얼이 하나뿐이면 첫 글의 둘째 줄, 아니면 글 하나 전부.
+  Map list() => jsonDecode(callAll({}).$2.first.split('\n').last) as Map;
+
   (bool, String) call(Map<String, Object?> args) {
     final (err, texts) = callAll(args);
     return (err, texts.single);
@@ -43,20 +47,19 @@ void main() {
 
   group('get_manual', () {
     test('name 없이 — 전부의 이름과 언제 쓰나 한 줄, 전체 건수', () {
-      final (err, text) = call({});
-      final j = jsonDecode(text) as Map;
-      final list = (j['manuals'] as List).cast<Map>();
-      expect(err, false);
+      final j = list();
+      final manuals = (j['manuals'] as List).cast<Map>();
+      expect(callAll({}).$1, false);
       expect(names, contains('quantity-check'));
       expect(j['total'], names.length);
-      expect(list.map((m) => m['name']), names);
-      for (final m in list) {
+      expect(manuals.map((m) => m['name']), names);
+      for (final m in manuals) {
         expect(_read('$_dir/${m['name']}.md'), contains('\ndescription: ${m['when']}\n'));
       }
     });
 
     test('name — 본문이 파일의 머리말 뒤와 글자까지 같고 목록과 같은 판 번호가 온다', () {
-      final listed = {for (final m in (jsonDecode(call({}).$2) as Map)['manuals'] as List) (m as Map)['name']: m['version']};
+      final listed = {for (final m in list()['manuals'] as List) (m as Map)['name']: m['version']};
       for (final n in names) {
         final file = _read('$_dir/$n.md');
         final (err, texts) = callAll({'name': n});
@@ -104,6 +107,28 @@ void main() {
       expect(before, hasLength(8));
       expect(contentVersion(jsonEncode(before)), 'e4f80efcc3822828');
     });
+  });
+
+  test('name 없이 — 매뉴얼이 하나면 목록과 본문을 함께, 둘이면 목록만', () {
+    final dir = Directory.systemTemp.createTempSync('manuals');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    void put(String n) => File('${dir.path}/$n.md').writeAsStringSync('---\nname: $n\ndescription: 언제 $n\n---\n\n본문 $n\n');
+    CalcOutcome run() => runManualTool(Manuals.load(dir.path), 'get_manual', {}, logs.add)!;
+
+    put('a');
+    final one = run().response;
+    final texts = manualTexts('get_manual', one)!;
+    expect(texts, hasLength(3));
+    expect(texts[0], startsWith('$singleManualNote\n{"total":1,'));
+    expect(texts[1], '매뉴얼 a (version ${one['version']})');
+    expect(texts[2], '\n본문 a\n');
+    expect(logs.single, contains('a 판 ${one['version']}'));
+
+    put('b');
+    final two = run().response;
+    expect(two.keys, ['total', 'manuals']);
+    expect(two['total'], 2);
+    expect(manualTexts('get_manual', two), isNull);
   });
 
   group('기동 검사 — 못 읽으면 던진다', () {
