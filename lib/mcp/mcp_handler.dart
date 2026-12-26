@@ -18,6 +18,7 @@ import '../form6/form6_rows.dart';
 import '../form6/form6_tool.dart';
 import '../parser/models.dart';
 import '../verify/verify_draft.dart';
+import 'manuals.dart';
 
 /// 지원하는 MCP 프로토콜 판(최신이 앞). 클라이언트가 보낸 판이 여기 있으면 그대로 돌려준다.
 const mcpProtocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -32,13 +33,16 @@ abstract final class RpcError {
 }
 
 class McpHandler {
-  McpHandler(Dataset dataset, {required this.version, required this.log, this.form6})
+  McpHandler(Dataset dataset, {required this.version, required this.log, this.form6, this.manuals})
       : _tools = AssistTools(dataset, log: log);
 
   /// `serverInfo.version`(배포 판 구분용).
   final String version;
   final void Function(String message) log;
   final AssistTools _tools;
+
+  /// A-012 업무 매뉴얼 — 기동할 때 읽어 둔 것(진입점은 못 읽으면 뜨지 않는다). 없으면 `get_manual`만 실패로 답한다.
+  final Manuals? manuals;
 
   /// A-010 6호 상수 생성물. 없으면 `get_form6_constants`만 실패로 답한다(E5).
   final Form6Data? form6;
@@ -122,7 +126,8 @@ class McpHandler {
           runClassifyTool(_tools.dataset, name, input) ??
           runForm6Tool(_tools.dataset, form6, name, input) ??
           runForm6RowsTool(_tools.dataset, form6, name, input) ??
-          runVerifyTool(name, input);
+          runVerifyTool(name, input) ??
+          runManualTool(manuals, name, input, log);
     } catch (e, st) {
       // 계산ㆍ분류ㆍ6호ㆍ검증 도구는 입력 오류를 결과로 돌려준다 — 여기 오는 것은 코드 결함이다. 사유 없이 실패로 알리고 원인은 로그에.
       // 검증 도구는 초안 값을 통째로 받으므로 예외 문구(값이 섞일 수 있다)는 빼고 종류와 위치만 남긴다.
@@ -167,7 +172,8 @@ class McpHandler {
 /// 설명ㆍ스키마는 손대지 않는다(원본은 prompt.dart 하나).
 /// A-004 계산 도구 2개는 F-008 도구 뒤에 붙는다(설명 원본은 `lib/calc/calc_definitions.dart`).
 /// A-008 분류 도구는 그 뒤(설명 원본은 `lib/classify/classify_cas.dart`), A-010 6호 도구 2개가 그 뒤
-/// (`lib/form6/form6_tool.dart`, `lib/form6/form6_rows.dart`), A-005 검증 도구가 맨 뒤(`lib/verify/verify_draft.dart`).
+/// (`lib/form6/form6_tool.dart`, `lib/form6/form6_rows.dart`), A-005 검증 도구(`lib/verify/verify_draft.dart`),
+/// A-012 매뉴얼 도구가 맨 뒤(`lib/mcp/manuals.dart`).
 List<Map<String, Object?>> mcpToolDefinitions() => [
       for (final t in [
         ...assistToolDefinitions(),
@@ -176,6 +182,7 @@ List<Map<String, Object?>> mcpToolDefinitions() => [
         ...form6ToolDefinitions(),
         ...form6RowsToolDefinitions(),
         ...verifyToolDefinitions(),
+        ...manualToolDefinitions(),
       ])
         {
           'name': t['name'],

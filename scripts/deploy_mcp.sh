@@ -3,9 +3,10 @@
 #
 #   bash scripts/gcp_auth.sh          # 세션마다 한 번(gcloud 로그인)
 #   bash scripts/deploy_mcp.sh        # 컴파일 → 이미지(Cloud Build) → Cloud Run
+#   bash scripts/deploy_mcp.sh --test         # 같은 것을 시험용 서비스 findchem-mcp-test에(A-012 M4 — 운영은 건드리지 않는다)
 #   bash scripts/deploy_mcp.sh --stage-only   # build/mcp/ 에 이미지 재료만 만든다(배포 안 함)
 #
-# 이미지 재료는 build/mcp/(gitignore)에 모은다: 이 컨테이너에서 `dart compile exe`한 실행 파일 + 번들 JSON + Dockerfile.
+# 이미지 재료는 build/mcp/(gitignore)에 모은다: 이 컨테이너에서 `dart compile exe`한 실행 파일 + 번들 JSON + 매뉴얼(A-012) + Dockerfile.
 # 컴파일을 Cloud Build에서 하지 않는 이유: pubspec이 Flutter SDK에 의존해 dart 이미지에서 `pub get`이 안 된다.
 #
 # F-010 중계의 키(ANTHROPIC_API_KEY)는 여기서 넣지 않는다 — 사용자가 Cloud Run 콘솔의 환경 변수에 직접 넣고,
@@ -16,7 +17,23 @@
 # — gcloud 호출에서만 뺀다.
 set -euo pipefail
 
+# 옵션은 하나만 받는다. 모르는 옵션을 흘려보내면 오타(--tset) 하나로 운영에 배포된다.
 service="findchem-mcp"
+stage_only=""
+if [ "$#" -gt 1 ]; then
+  echo "오류: 옵션은 하나만 받는다($*) — 배포하지 않았다" >&2
+  exit 2
+fi
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    --test) service="findchem-mcp-test" ;;
+    --stage-only) stage_only=1 ;;
+    *)
+      echo "오류: 모르는 옵션 '$1' — 배포하지 않았다(쓸 수 있는 것: --test, --stage-only)" >&2
+      exit 2
+      ;;
+  esac
+fi
 region="asia-northeast3"
 stage="build/mcp"
 
@@ -31,6 +48,7 @@ fi
 dart compile exe $target_flags scripts/mcp_http_server.dart -o "$stage/server"
 cp assets/data/findchem_data.json "$stage/findchem_data.json"
 cp assets/form6/form6_constants.json "$stage/form6_constants.json"
+cp -r agent_skills/manuals "$stage/manuals"
 cat > "$stage/Dockerfile" <<'EOF'
 # dart 이미지는 /runtime(실행 파일이 쓰는 최소 libc)만 빌려 온다.
 FROM dart:stable AS runtime
@@ -43,16 +61,19 @@ COPY --from=runtime /runtime/ /
 COPY --from=runtime /app/server /app/server
 COPY findchem_data.json /app/findchem_data.json
 COPY form6_constants.json /app/form6_constants.json
+COPY manuals /app/manuals
 ENV FINDCHEM_DATA=/app/findchem_data.json
 ENV FORM6_DATA=/app/form6_constants.json
+ENV MANUALS_DIR=/app/manuals
 CMD ["/app/server"]
 EOF
 echo "이미지 재료: $stage ($(du -sh "$stage" | cut -f1))"
 
-if [ "${1:-}" = "--stage-only" ]; then
+if [ -n "$stage_only" ]; then
   exit 0
 fi
 
+echo "배포 대상: $service"
 env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud run deploy "$service" \
   --source "$stage" \
   --region "$region" \

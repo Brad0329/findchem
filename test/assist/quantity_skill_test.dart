@@ -1,5 +1,5 @@
-/// A-006 수용 기준 — 스킬 `quantity-check`가 F-008 프롬프트ㆍMCP 도구와 어긋나지 않는다.
-/// 규칙 원본은 `lib/assist/prompt.dart` 하나이고 SKILL.md는 그 사본을 싣는다(claude.ai는 저장소를 못 읽는다).
+/// A-006ㆍA-012 수용 기준 — 매뉴얼 `quantity-check`가 F-008 프롬프트ㆍMCP 도구와 어긋나지 않는다.
+/// 규칙 원본은 `lib/assist/prompt.dart` 하나이고 매뉴얼은 그 사본을 싣는다. 옛 zip 스킬의 본문은 매뉴얼과 같아야 한다.
 library;
 
 import 'dart:io';
@@ -12,7 +12,9 @@ const _begin = '<!-- prompt:begin -->';
 const _end = '<!-- prompt:end -->';
 
 void main() {
-  final text = File('agent_skills/quantity-check/SKILL.md').readAsStringSync().replaceAll('\r\n', '\n');
+  String read(String path) => File(path).readAsStringSync().replaceAll('\r\n', '\n');
+  final text = read('agent_skills/manuals/quantity-check.md');
+  final skill = read('agent_skills/quantity-check/SKILL.md');
   final b = text.indexOf(_begin);
   final e = text.indexOf(_end);
 
@@ -36,8 +38,14 @@ void main() {
     }
   });
 
-  test('머리말 칸은 name·description뿐이고 name은 폴더 이름이다', () {
-    final lines = text.split('\n');
+  // A-012 ④에서 옛 zip을 내리면 아래 두 검사를 지운다.
+  test('옛 스킬 SKILL.md와 매뉴얼의 본문이 같다', () {
+    String body(String s) => s.substring(s.indexOf('\n---\n'));
+    expect(body(skill), body(text));
+  });
+
+  test('옛 스킬 머리말 칸은 name·description뿐이고 name은 폴더 이름이다', () {
+    final lines = skill.split('\n');
     expect(lines.first, '---');
     final head = lines.sublist(1, lines.indexOf('---', 1));
     expect([for (final l in head) l.split(':').first], ['name', 'description']);
