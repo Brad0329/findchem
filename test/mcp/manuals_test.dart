@@ -26,14 +26,19 @@ void main() {
   });
   setUp(logs.clear);
 
-  (bool, String) call(Map<String, Object?> args) {
+  (bool, List<String>) callAll(Map<String, Object?> args) {
     final r = mcp.handleMessage({
       'jsonrpc': '2.0',
       'id': 1,
       'method': 'tools/call',
       'params': {'name': 'get_manual', 'arguments': args},
     })!['result']! as Map;
-    return (r['isError'] as bool, ((r['content'] as List).single as Map)['text'] as String);
+    return (r['isError'] as bool, [for (final c in r['content'] as List) (c as Map)['text'] as String]);
+  }
+
+  (bool, String) call(Map<String, Object?> args) {
+    final (err, texts) = callAll(args);
+    return (err, texts.single);
   }
 
   group('get_manual', () {
@@ -53,12 +58,10 @@ void main() {
     test('name — 본문이 파일의 머리말 뒤와 글자까지 같고 목록과 같은 판 번호가 온다', () {
       final listed = {for (final m in (jsonDecode(call({}).$2) as Map)['manuals'] as List) (m as Map)['name']: m['version']};
       for (final n in names) {
-        final (err, text) = call({'name': n});
-        final j = jsonDecode(text) as Map;
         final file = _read('$_dir/$n.md');
+        final (err, texts) = callAll({'name': n});
         expect(err, false);
-        expect(j['body'], file.substring(file.indexOf('\n---\n') + 5));
-        expect(j['version'], listed[n]);
+        expect(texts, ['매뉴얼 $n (version ${listed[n]})', file.substring(file.indexOf('\n---\n') + 5)]);
       }
     });
 
@@ -83,8 +86,9 @@ void main() {
     });
 
     test('로그에 매뉴얼 이름과 판 번호가 남는다', () {
-      final j = jsonDecode(call({'name': 'quantity-check'}).$2) as Map;
-      expect(logs.single, allOf(contains('quantity-check'), contains(j['version'])));
+      final version = Manual.parse('quantity-check', _read('$_dir/quantity-check.md')).version;
+      callAll({'name': 'quantity-check'});
+      expect(logs.single, allOf(contains('quantity-check'), contains(version)));
     });
 
     test('도구 설명·입력 설명에 업무 이름이 없다(M3)', () {
@@ -161,7 +165,7 @@ void main() {
       expect(tools, {'get_manual'});
     });
 
-    test('본문의 지시 네 가지', () {
+    test('본문의 지시', () {
       for (final s in [
         '`get_manual`을 `name` 없이 부른다',
         '일을 시작할 때마다 새로 받는다',
@@ -169,6 +173,7 @@ void main() {
         '`get_manual`을 쓸 수 없으면 시작하지 않는다',
         '커넥터를 켜 달라',
         '매뉴얼이 아직 없다',
+        '진행 상황을 쓰지 않는다',
       ]) {
         expect(body, contains(s));
       }

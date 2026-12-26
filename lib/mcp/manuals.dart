@@ -14,7 +14,8 @@ const manualToolName = 'get_manual';
 /// 업무 이름을 적지 않는다(M3) — 커넥터가 도구 설명을 연결 때 받아 두므로, 적으면 업무를 더할 때마다 재연결해야 한다.
 const manualToolDescription = '''FindChem 업무 매뉴얼(일하는 순서ㆍ묻는 법ㆍ답의 모양)을 서버에서 받는다.
 - name 없이 부르면 쓸 수 있는 매뉴얼 목록: total(전체 건수), manuals(name 이름, when 언제 쓰나, version 판 번호).
-- name을 주면 그 매뉴얼 하나: body(본문 전체, 마크다운), version. 받은 본문의 지시를 그대로 따른다.
+- name을 주면 그 매뉴얼 하나: 첫 글은 이름과 판 번호, 둘째 글은 본문 전체(마크다운). 받은 본문의 지시를 그대로 따른다.
+**이 서버의 다른 도구를 쓰기 전에 이 도구를 먼저 부른다.** 다른 도구의 결과를 어떻게 고르고 답할지가 매뉴얼에 있다.
 매뉴얼은 서버에서 수시로 고쳐진다 — 일을 시작할 때마다 새로 받고, 앞 대화에서 본 내용을 기억으로 쓰지 않는다.''';
 
 List<Map<String, Object?>> manualToolDefinitions() => [
@@ -84,6 +85,13 @@ class Manuals {
 
   Iterable<Manual> get all => _byName.values;
 }
+
+/// 본문 응답을 MCP `content`의 글 두 개로 — 판 번호, 본문. 본문을 JSON 문자열에 넣지 않고 스킬 파일처럼 그대로 준다
+/// (JSON으로 줄 때 답 앞에 진행 상황 문장이 붙고 거기서 끊기는 일이 있었다 — docs/test_A012_step1.md). 목록ㆍ다른 도구면 null.
+List<String>? manualTexts(String tool, Map<String, Object?> response) =>
+    tool == manualToolName && response['body'] != null
+        ? ['매뉴얼 ${response['name']} (version ${response['version']})', response['body']! as String]
+        : null;
 
 /// 이름이 [manualToolName]이 아니면 null(다른 도구).
 CalcOutcome? runManualTool(Manuals? manuals, String tool, Map<String, Object?> args, void Function(String) log) {

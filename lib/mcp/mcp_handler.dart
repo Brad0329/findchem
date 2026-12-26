@@ -149,7 +149,7 @@ class McpHandler {
     }
     return _result(id, {
       'content': [
-        {'type': 'text', 'text': jsonEncode(outcome.response)},
+        for (final t in manualTexts(name, outcome.response) ?? [jsonEncode(outcome.response)]) {'type': 'text', 'text': t},
       ],
       'isError': false,
     });
