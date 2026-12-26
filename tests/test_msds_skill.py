@@ -1,4 +1,8 @@
-"""A-009 MSDS 성분 정리표 스크립트 — 정답지 10msds.xlsx(Drive) 10건의 추출 결과 + 실제 classify_cas 응답으로 돈다."""
+"""A-009ㆍA-013 MSDS 성분 정리표 스크립트 — 정답지 10msds.xlsx(Drive) 10건의 추출 결과 + classify_cas 응답으로 돈다.
+
+classify_10msds.json = 표 문구가 없던 옛 서버의 실제 응답, classify_10msds_a013.json = 문구(class_label, remarks)가 있는 응답,
+table_10msds.md = 문구를 스크립트가 만들던 판(A-013 전)이 낸 표.
+"""
 
 import copy
 import json
@@ -38,7 +42,7 @@ def extract():
 
 @pytest.fixture
 def classify():
-    return json.loads((FIX / "classify_10msds.json").read_text(encoding="utf-8"))
+    return json.loads((FIX / "classify_10msds_a013.json").read_text(encoding="utf-8"))
 
 
 def by_name(rows, name):
@@ -50,6 +54,13 @@ def test_cas_list_keeps_order_and_raw_form(extract):
     assert len(cas) == 15
     assert cas[0] == "123-86-4" and cas[-1] == "2855-13-2"
     assert "000065-85-0" in cas
+
+
+def test_only_cas_goes_to_server(extract):
+    sent = json.dumps(bt.cas_list(extract), ensure_ascii=False)
+    for p in extract["products"]:
+        for text in (p["product"], p["file"], *(c["name"] for c in p["components"])):
+            assert text not in sent
 
 
 def test_rows_and_columns(extract, classify):
@@ -98,16 +109,29 @@ def test_mismatched_response_is_refused(extract, classify):
         bt.build_rows(extract, swapped)
 
 
-def test_invalid_and_checksum(extract, classify):
-    ex = copy.deepcopy(extract)
-    ex["products"][0]["components"][0]["cas"] = "203-466-5"
-    cl = copy.deepcopy(classify)
-    cl["items"][0] = {"input": "203-466-5", "status": "invalid", "reason": "CAS 형식이 아닙니다"}
-    cl["items"][1]["checksum_ok"] = False
-    rows, _ = bt.build_rows(ex, cl)
-    assert rows[0]["물질 분류"] == "확인 불가(CAS 형식 오류)"
-    assert "CAS 형식이 아닙니다" in rows[0]["비고"]
-    assert "체크섬 불일치" in rows[1]["비고"]
+def test_table_is_same_as_before_a013(extract, classify):
+    assert bt.markdown(*bt.build_rows(extract, classify)) + "\n" == (FIX / "table_10msds.md").read_text(encoding="utf-8")
+
+
+def test_server_text_is_copied_as_is(extract, classify):
+    classify["items"][0].update(class_label="서버 문구", remarks=["조각 1", "조각 2"])
+    extract["products"][0]["components"][0]["note"] = "읽기 메모"
+    row = bt.build_rows(extract, classify)[0][0]
+    assert (row["물질 분류"], row["비고"]) == ("서버 문구", "조각 1. 조각 2. 읽기 메모")
+
+
+def test_old_server_response_is_refused(extract):
+    old = json.loads((FIX / "classify_10msds.json").read_text(encoding="utf-8"))
+    with pytest.raises(bt.TableError, match="1번째 응답.*표 문구"):
+        bt.build_rows(extract, old)
+
+
+@pytest.mark.parametrize("change", [
+    {"class_label": None}, {"class_label": ""}, {"remarks": None}, {"remarks": "함량기준 1% 이상"}, {"remarks": [1]}])
+def test_one_item_without_text_is_refused(extract, classify, change):
+    classify["items"][14].update(change)
+    with pytest.raises(bt.TableError, match="15번째 응답.*표 문구"):
+        bt.build_rows(extract, classify)
 
 
 def test_markdown_summary_first(extract, classify):

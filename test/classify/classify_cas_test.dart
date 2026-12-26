@@ -142,6 +142,63 @@ void main() {
     });
   });
 
+  group('표 문구(A-013)', () {
+    (Object?, Object?) text(String cas) {
+      final i = one(cas);
+      return (i['class_label'], (i['remarks']! as List).join('. '));
+    }
+
+    test('MSDS 10건 — 새 칸 둘을 빼면 옛 실제 응답과 같다', () {
+      final old = (jsonDecode(File('tests/fixtures/msds_skill/classify_10msds.json').readAsStringSync()) as Map)['items'] as List;
+      final now = items([for (final i in old) (i as Map)['input']]);
+      expect(now, hasLength(15));
+      for (var k = 0; k < now.length; k++) {
+        expect(now[k].remove('class_label'), isNotEmpty);
+        expect(now[k].remove('remarks'), isA<List>());
+        expect(jsonEncode(now[k]), jsonEncode(old[k]));
+      }
+    });
+
+    test('스킬 테스트의 고정 응답이 지금 서버 응답과 같다', () {
+      final fixed = jsonDecode(File('tests/fixtures/msds_skill/classify_10msds_a013.json').readAsStringSync()) as Map;
+      final cas = [for (final i in fixed['items'] as List) (i as Map)['input']];
+      expect(jsonDecode(jsonEncode(classifyCas(ds, {'cas': cas}).response)), fixed);
+    });
+
+    test('문구가 옮기기 전(build_table.py)과 글자까지 같다', () {
+      const crit = '함량기준';
+      const low = '저확산 구분 행 있음(성상 확인 필요)';
+      const first = '규정수량은 사고대비물질(별표 3) 우선 적용';
+      const ref = '별표 2 참고값 항목(같은 항목의 다른 CAS가 별표 3에 있음)';
+      const badSum = 'CAS 체크섬 불일치 — 원문 재확인';
+      const format = "CAS 형식(숫자 2~7자리-2자리-1자리, 예: '107-13-1')이 아닙니다";
+      for (final (cas, label, remarks) in [
+        ('123-86-4', '비해당', ''),
+        ('26471-62-5', '인체급성', '$crit 1% 이상. $ref'),
+        ('57583-35-4', '인체만성', '$crit 10% 이상'),
+        ('101-68-8', '인체급성', '$crit 25% 이상. $low'),
+        ('000065-85-0', '인체만성', '$crit 10% 이상. $low. MSDS 표기 CAS 000065-85-0'),
+        ('96-29-7', '인체급성 · 인체만성', '$crit 급성 10% / 만성 0.1% 이상'),
+        ('107-13-1', '사고대비물질 · 인체급성 · 인체만성', '$crit 사고대비 0.1% / 급성 1% / 만성 0.1% 이상. $first'),
+        ('7439-92-1', '인체만성 · 생태', '$crit 만성 0.3% / 생태 2.5% 이상. $low'),
+        ('7664-41-7', '사고대비물질 · 인체급성 · 생태', '$crit 사고대비 10% / 급성 10% / 생태 25% 이상. 용액 구분 행 있음. $first'),
+        ('107-13-2', '비해당', badSum),
+        ('0107-13-2', '비해당', 'MSDS 표기 CAS 0107-13-2. $badSum'),
+        ('203-466-5', '확인 불가(CAS 형식 오류)', 'CAS 형식 오류: $format'),
+      ]) {
+        expect(text(cas), (label, remarks), reason: cas);
+      }
+    });
+
+    test('모든 항목에 있다 — 문자열이 아닌 입력도, 비고가 없으면 빈 배열', () {
+      for (final i in items(['107-13-1', '123-86-4', 'abc', 42])) {
+        expect(i['class_label'], allOf(isA<String>(), isNotEmpty));
+        expect(i['remarks'], isA<List<String>>());
+      }
+      expect(one('123-86-4')['remarks'], isEmpty);
+    });
+  });
+
   group('체크섬', () {
     test('casChecksumOk', () {
       expect(casChecksumOk('107-13-1'), true);

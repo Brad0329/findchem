@@ -6,6 +6,8 @@
 /// - 일치는 CAS 완전 일치만 — 검색의 앞부분 일치ㆍ이름 일치를 쓰면 분류가 다른 물질에 붙는다.
 /// - 체크섬이 틀려도 조회한다 — 고시 원문에 체크섬이 안 맞는 CAS가 실려 있다. 틀렸다는 사실만 붙인다.
 /// - 규정수량ㆍ적용 조건 문장은 싣지 않는다(`search_chemical`의 몫). 함량 판정도 하지 않는다.
+/// - 표에 옮길 문구(`class_label`ㆍ`remarks`)도 여기서 만든다 — 스킬 스크립트는 옮기기만 한다(A-013).
+///   도구 설명에는 이 칸들을 적지 않는다: 설명을 바꾸면 커넥터를 다시 연결해야 한다.
 /// - 예외를 밖으로 던지지 않는다 — 항목마다 사유를 돌려준다. Flutter를 import하지 않는다.
 library;
 
@@ -127,17 +129,62 @@ CalcOutcome classifyCas(Dataset ds, Map<String, Object?> args) {
   });
 }
 
+/// 표의 '물질 분류' 칸에 쓰는 짧은 이름.
+const _shortClass = {
+  ChemClass.accident: '사고대비물질',
+  ChemClass.acute: '인체급성',
+  ChemClass.chronic: '인체만성',
+  ChemClass.eco: '생태',
+};
+
+/// 별표2 행의 구분 → 함량기준 앞말. 별표3 행은 구분이 빈 문자열이다.
+const _kindLabel = {'': '사고대비', '급성': '급성', '만성': '만성', '생태': '생태'};
+
+/// '함량기준 25% 이상' / '함량기준 급성 10% / 만성 0.1% 이상'. 함량기준이 없으면 null.
+String? _contentRemark(List<Entry> live) {
+  // 레코드 집합이라 같은 (구분, 함량기준)은 한 번만, 처음 나온 순서대로 남는다.
+  final pairs = {
+    for (final e in live)
+      for (final r in e.rows)
+        if (_kindLabel[r.kind] case final label? when r.content.isNotEmpty) (label, r.content),
+  };
+  if (pairs.isEmpty) return null;
+  if (pairs.length == 1) return '함량기준 ${pairs.single.$2}% 이상';
+  return '함량기준 ${pairs.map((p) => '${p.$1} ${p.$2}%').join(' / ')} 이상';
+}
+
+/// 비고 조각 — 순서가 표에 나오는 순서다.
+List<String> _remarks(String raw, String cas, List<Entry> live, {required bool checksumOk, required SearchIndex index}) {
+  final hits = [for (final e in live) index.hitOf(e)];
+  final kinds = {for (final e in live) for (final r in e.rows) r.kind};
+  return [
+    ?_contentRemark(live),
+    if (kinds.contains('저확산')) '저확산 구분 행 있음(성상 확인 필요)',
+    if (kinds.contains('용액')) '용액 구분 행 있음',
+    if (hits.any((h) => h.priority))
+      '규정수량은 사고대비물질(별표 3) 우선 적용'
+    else if (hits.any((h) => h.referenceNote))
+      '별표 2 참고값 항목(같은 항목의 다른 CAS가 별표 3에 있음)',
+    if (raw.trim() != cas) 'MSDS 표기 CAS ${raw.trim()}',
+    if (!checksumOk) 'CAS 체크섬 불일치 — 원문 재확인',
+  ];
+}
+
+Map<String, Object?> _invalid(Object? raw, String reason) => {
+      'input': raw,
+      'status': 'invalid',
+      'reason': reason,
+      'class_label': '확인 불가(CAS 형식 오류)',
+      'remarks': ['CAS 형식 오류: $reason'],
+    };
+
 Map<String, Object?> _classifyOne(Object? raw, Map<String, List<Entry>> byCas, SearchIndex index) {
   if (raw is! String) {
-    return {'input': raw, 'status': 'invalid', 'reason': 'CAS는 문자열이어야 합니다'};
+    return _invalid(raw, 'CAS는 문자열이어야 합니다');
   }
   final cas = normalizeCas(raw);
   if (cas == null) {
-    return {
-      'input': raw,
-      'status': 'invalid',
-      'reason': "CAS 형식(숫자 2~7자리-2자리-1자리, 예: '107-13-1')이 아닙니다",
-    };
+    return _invalid(raw, "CAS 형식(숫자 2~7자리-2자리-1자리, 예: '107-13-1')이 아닙니다");
   }
 
   final found = byCas[cas] ?? const <Entry>[];
@@ -159,6 +206,11 @@ Map<String, Object?> _classifyOne(Object? raw, Map<String, List<Entry>> byCas, S
     }
   }
 
+  final ordered = [
+    for (final c in ChemClass.order)
+      if (classes.contains(c)) c,
+  ];
+
   final checksumOk = casChecksumOk(cas);
   final notes = <String>[
     if (!checksumOk && live.isNotEmpty) '체크섬은 맞지 않으나 고시 원문에 이 표기로 실려 있다.',
@@ -175,10 +227,7 @@ Map<String, Object?> _classifyOne(Object? raw, Map<String, List<Entry>> byCas, S
     'cas': cas,
     'status': live.isEmpty ? 'not_listed' : 'listed',
     'checksum_ok': checksumOk,
-    'classes': [
-      for (final c in ChemClass.order)
-        if (classes.contains(c)) c,
-    ],
+    'classes': ordered,
     'entries': [
       for (final e in live)
         {
@@ -193,5 +242,7 @@ Map<String, Object?> _classifyOne(Object? raw, Map<String, List<Entry>> byCas, S
         },
     ],
     if (notes.isNotEmpty) 'notes': notes,
+    'class_label': live.isEmpty ? '비해당' : ordered.map((c) => _shortClass[c]!).join(' · '),
+    'remarks': _remarks(raw, cas, live, checksumOk: checksumOk, index: index),
   };
 }

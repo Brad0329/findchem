@@ -8,7 +8,7 @@ extract.json 형식:
   {"products": [{"product": "제품명", "file": "원본.pdf",
                  "components": [{"name": "성분", "cas": "CAS 또는 빈 문자열", "content": "함유량 원문", "note": "선택"}]}]}
 
-분류 문구ㆍ비고ㆍ색칠은 여기서만 만든다 — 모델이 손으로 옮기지 않게(틀린다).
+분류 문구ㆍ비고는 classify_cas 응답의 class_labelㆍremarks를 그대로 옮긴다 — 여기서도 모델도 만들지 않는다.
 어긋나면 표를 만들지 않고 stderr에 이유를 쓰고 종료 코드 1.
 """
 
@@ -20,19 +20,7 @@ import sys
 
 COLUMNS = ["제품", "구분", "성분", "CAS", "함유량", "물질 분류", "비고", "원본 파일"]
 
-# classify_cas의 classes(고시 용어) → 표에 쓰는 짧은 이름. 순서는 도구가 이미 사고대비물질 먼저로 준다.
-CLASS_SHORT = {
-    "사고대비물질": "사고대비물질",
-    "인체급성유해성": "인체급성",
-    "인체만성유해성": "인체만성",
-    "생태유해성": "생태",
-}
-# 별표2 행의 구분 → 함량기준 앞말. 별표3 행은 구분이 빈 문자열이다.
-KIND_LABEL = {"": "사고대비", "급성": "급성", "만성": "만성", "생태": "생태"}
-
-NOT_LISTED = "비해당"
 NO_CAS = "확인 불가(CAS 없음)"
-BAD_CAS = "확인 불가(CAS 형식 오류)"
 
 
 class TableError(Exception):
@@ -65,60 +53,15 @@ def cas_list(extract: dict) -> list[str]:
     ]
 
 
-def content_criteria(entries: list[dict]) -> str:
-    """'함량기준 25% 이상' / '함량기준 급성 10% / 만성 0.1% 이상'. 숫자 기준이 없으면 빈 문자열."""
-    pairs: list[tuple[str, str]] = []
-    for e in entries:
-        for r in e.get("rows", []):
-            kind, content = r.get("kind", ""), (r.get("content") or "").strip()
-            if kind in KIND_LABEL and content and (kind, content) not in pairs:
-                pairs.append((kind, content))
-    if not pairs:
-        return ""
-    if len(pairs) == 1:
-        return f"함량기준 {pairs[0][1]}% 이상"
-    return "함량기준 " + " / ".join(f"{KIND_LABEL[k]} {c}%" for k, c in pairs) + " 이상"
-
-
-def classify_cell(comp: dict, item: dict | None) -> tuple[str, list[str]]:
-    """(물질 분류, 비고 조각들)."""
-    note = (comp.get("note") or "").strip()
-    if item is None:
-        return NO_CAS, ["MSDS에 CAS 미기재"] + ([note] if note else [])
-
-    remarks: list[str] = []
-    status = item.get("status")
-    if status == "invalid":
-        cls = BAD_CAS
-        remarks.append(f"CAS 형식 오류: {item.get('reason', '사유 없음')}")
-    elif status == "not_listed":
-        cls = NOT_LISTED
-    elif status == "listed":
-        cls = " · ".join(CLASS_SHORT.get(c, c) for c in item.get("classes", []))
-        entries = item.get("entries", [])
-        crit = content_criteria(entries)
-        if crit:
-            remarks.append(crit)
-        kinds = {r.get("kind") for e in entries for r in e.get("rows", [])}
-        if "저확산" in kinds:
-            remarks.append("저확산 구분 행 있음(성상 확인 필요)")
-        if "용액" in kinds:
-            remarks.append("용액 구분 행 있음")
-        has_priority = any(e.get("priority") for e in entries)
-        if has_priority:
-            remarks.append("규정수량은 사고대비물질(별표 3) 우선 적용")
-        elif any(e.get("reference_note") for e in entries):
-            remarks.append("별표 2 참고값 항목(같은 항목의 다른 CAS가 별표 3에 있음)")
-    else:
-        raise TableError(f"알 수 없는 status: {status!r} (CAS {item.get('input')})")
-
-    if status != "invalid" and item.get("cas") and item.get("input", "").strip() != item["cas"]:
-        remarks.append(f"MSDS 표기 CAS {item['input'].strip()}")
-    if item.get("checksum_ok") is False:
-        remarks.append("CAS 체크섬 불일치 — 원문 재확인")
-    if note:
-        remarks.append(note)
-    return cls, remarks
+def table_text(item: dict, i: int) -> tuple[str, list[str]]:
+    """i번째 응답 항목의 (물질 분류, 비고 조각들). 없거나 형식이 다르면 만들어 채우지 않고 멈춘다."""
+    label, remarks = item.get("class_label"), item.get("remarks")
+    if not (isinstance(label, str) and label
+            and isinstance(remarks, list) and all(isinstance(r, str) for r in remarks)):
+        raise TableError(f"{i}번째 응답({item.get('input')!r})에 표 문구(class_label, remarks)가 없다 — "
+                         "classify.json이 응답 그대로가 아니거나 서버가 옛 판이다. 문구를 만들어 채우지 말고 "
+                         "응답을 다시 통째로 저장한다. 그래도 같으면 표를 만들지 않고 사용자에게 알린다")
+    return label, remarks
 
 
 def build_rows(extract: dict, classify: dict) -> tuple[list[dict], dict]:
@@ -133,8 +76,9 @@ def build_rows(extract: dict, classify: dict) -> tuple[list[dict], dict]:
     for i, (cas, item) in enumerate(zip(wanted, items), 1):
         if (item.get("input") or "").strip() != cas:
             raise TableError(f"{i}번째 CAS가 다르다: 추출 {cas!r}, 응답 input {item.get('input')!r}")
+    texts = [table_text(item, i) for i, item in enumerate(items, 1)]
 
-    it = iter(items)
+    it = iter(zip(items, texts))
     rows: list[dict] = []
     classified_products = 0
     no_cas = 0
@@ -143,17 +87,19 @@ def build_rows(extract: dict, classify: dict) -> tuple[list[dict], dict]:
         product_rows = []
         for c in comps:
             has_cas = bool((c.get("cas") or "").strip())
-            item = next(it) if has_cas else None
-            if not has_cas:
+            if has_cas:
+                item, (cls, remarks) = next(it)
+            else:
+                item, cls, remarks = None, NO_CAS, ["MSDS에 CAS 미기재"]
                 no_cas += 1
-            cls, remarks = classify_cell(c, item)
+            note = (c.get("note") or "").strip()
             product_rows.append({
                 "제품": "", "구분": "", "원본 파일": "",
                 "성분": c.get("name", ""),
                 "CAS": (c.get("cas") or "").strip(),
                 "함유량": c.get("content", ""),
                 "물질 분류": cls,
-                "비고": ". ".join(remarks),
+                "비고": ". ".join([*remarks, note] if note else remarks),
                 "listed": item is not None and item.get("status") == "listed",
             })
         product_rows[0]["제품"] = p.get("product", "")
