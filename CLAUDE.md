@@ -6,8 +6,8 @@ Flutter(Android + 웹 한 벌), 서버 없음, 데이터는 JSON으로 번들해
 - **에이전트 트랙(원격 MCP·스킬, 번호 `A-NNN`) 요청이면 `agent` 브랜치에서 한다** — master로 열린 세션은 `git checkout agent` 후
   `work_log/plan_agent.md`를 읽는다(훅은 세션 시작 때만 돈다). 그 브랜치의 계획 = `plan_agent.md`, 요구사항 = `docs/REQUIREMENTS_AGENT.md`.
   아래 plan.md·F 번호는 master 트랙(앱·웹)이다 — 두 번호 체계를 섞지 않는다
-- **에이전트 트랙의 새 기능은 서버에 둔다** — 데이터·계산·판정은 서버 도구, 일하는 순서는 서버 매뉴얼(A-012). 새 zip 스킬은 만들지 않는다.
-  배치표와 예외: REQUIREMENTS_AGENT '공통 원칙'
+- **에이전트 트랙의 새 기능은 서버에 둔다** — 데이터·계산·판정·문구는 서버 도구, 스킬에는 일하는 순서만. 새 zip 스킬은 사용자 확인 뒤에만.
+  배치표: REQUIREMENTS_AGENT '공통 원칙'
 - 앱·웹 트랙의 Phase 체크리스트/아키텍처의 단일 원본 = `work_log/plan.md`. 진행 상황은 두 계획 문서에만 쓴다
 - 배포처: APK는 직접 설치, 웹은 master push → Actions → https://brad0329.github.io/findchem/
 
@@ -116,7 +116,7 @@ Flutter(Android + 웹 한 벌), 서버 없음, 데이터는 JSON으로 번들해
   docs/                ← REQUIREMENTS.md, SCHEMA.md, design/, playbooks/, 학습노트/(사용자 본인 학습용 — 제품 문서 아님)
   work_log/            ← plan.md, plan_agent.md, Phase_XXX.md
   scripts/             ← 빌드·유틸 스크립트
-  agent_skills/        ← claude.ai에 올리는 스킬 + manuals/(서버가 `get_manual`로 주는 매뉴얼 원본, A-012)(에이전트 트랙 — .claude/skills는 개발용)
+  agent_skills/        ← claude.ai에 올리는 스킬 + manuals/(A-012 매뉴얼 원본 — 중단, A-013 ⓪에서 지운다)(에이전트 트랙 — .claude/skills는 개발용)
   .github/workflows/   ← 웹을 GitHub Pages에 배포
   ```
   **이 트리 밖에 새 최상위 디렉토리/파일을 만들지 않는다.** 필요하면 사용자 확인 후 이 목록부터 갱신한다.
