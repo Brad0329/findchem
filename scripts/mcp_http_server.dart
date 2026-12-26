@@ -22,7 +22,7 @@ import 'package:findchem/parser/models.dart';
 import 'package:http/http.dart' as http;
 
 /// 배포 판 구분용. 서버 동작을 바꾸면 올린다.
-const serverVersion = '0.11.3-a006';
+const serverVersion = '0.11.4-a006';
 
 void log(String message) => stderr.writeln(message);
 

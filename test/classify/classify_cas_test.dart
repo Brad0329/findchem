@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:findchem/assist/assist_response.dart';
 import 'package:findchem/classify/classify_cas.dart';
 import 'package:findchem/parser/models.dart';
 import 'package:findchem/search/search.dart';
@@ -83,6 +84,10 @@ void main() {
       expect(es[1]['reference_note'], true);
       expect(rowsOf(es[0]), [('', '0.1')]);
       expect(rowsOf(es[1]), [('급성', '1'), ('만성', '0.1')]);
+    });
+
+    test('다른 법령의 수치를 적지 말라는 안내가 있다', () {
+      expect(classifyCas(ds, {'cas': ['67-64-1']}).response['out_of_scope'], outOfScopeNote);
     });
 
     test('123-86-4 — 개별 항목 없음', () {

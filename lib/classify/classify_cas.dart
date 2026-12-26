@@ -122,6 +122,7 @@ CalcOutcome classifyCas(Dataset ds, Map<String, Object?> args) {
     'counts': {'listed': count('listed'), 'not_listed': count('not_listed'), 'invalid': count('invalid')},
     'items': items,
     'coverage': coverageStatement,
+    'out_of_scope': outOfScopeNote,
     'source': {'notice': notice},
   });
 }
