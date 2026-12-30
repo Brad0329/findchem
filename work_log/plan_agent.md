@@ -114,7 +114,7 @@
 > 세션 훅이 `-` 줄을 그대로 알린다 — 한 항목을 한 줄로 쓰고, 통과하면 지우고 결과는 REQUIREMENTS_AGENT의 해당 기준에 적는다.
 
 - (A-006 ①, 할 일) 운영 커넥터 재연결(사용자ㆍ전문가)과 전문가의 새 `quantity-check` zip 교체 — 릴리스 `skills-2026-12-30`과 사용 안내서는 바꿨다(2026-12-30). 재연결 전에는 옛 도구 설명을 보고, 옛 zip은 "전문가 확인 전 해석"이라고 답한다
-- (A-013 ①, 할 일) 새 `msds-composition` zip 전달 — GitHub 릴리스의 zip과 사용 안내서를 새 판으로 바꾸고 전문가에게 교체를 부탁한다. 옛 zip도 돌지만 155개 물질의 비고가 옛 문구로 남는다(A-013 K1~K3)
+- (A-013 ①, 할 일) 새 `msds-composition` zip으로 교체(사용자ㆍ전문가) — 릴리스 `skills-2026-12-30`과 사용 안내서는 바꿨다(2026-12-30). 옛 zip도 돌지만 155개 물질의 비고가 옛 문구로 남는다(A-013 K1~K3)
 - (A-011, 할 일) 클라우드 환경의 Setup script 칸에 `scripts/cloud_setup.sh`를 다시 붙여 넣기 — 파이썬 패키지 설치 줄이 추가됐다(`9d0ae1b`)
 - (F-010) 웹 화면에서 판정(AI)이 중계를 거쳐 끝까지 나오는지 — master의 ⑶(중계 주소 주입) 뒤. 서버 쪽은 확인했다: 배포된 웹 페이지에서 직접 부른 1회가 200, `message_stop`까지 스트리밍(2026-12-26, 리비전 00016-2fb, Sonnet 5)
 - (F-010, 할 일) 꺼 둔 옛 중계 키 `findchem_server_key`를 Anthropic 콘솔에서 **삭제** — 2026-12-26 대화 기록에 노출돼 새 키로 바꾸고 비활성화했다(사용자). 끈 뒤 중계 2회 모두 200(30초 간격).
@@ -187,7 +187,7 @@
 - **데스크톱 앱의 로컬 하네스(`claude_desktop_config.json`의 stdio findchem)는 원격 커넥터와 이름이 겹친다** — 그래서 지웠다. 다시 등록하면 이름을 달리한다
 - **스킬 올리기**: `python scripts/pack_skill.py <이름>` → `build/<이름>.zip` → claude.ai 사이드바 Plugins/Customize
 - **사용 안내서(도구 8개·스킬 5개 설명 HTML)는 저장소가 아니라 공개 아티팩트에 있다**: [FindChem 사용 안내서](https://claude.ai/artifact/EmCsj2wxp4hUoCN4cjDz9F)(2026-12-30 갱신).
-  받기 버튼은 GitHub 릴리스 `skills-2026-12-30`(quantity-check)·`skills-2026-12-26`(msds-composition·form6-fill·draft-check)·`skills-2026-12-22`(drawing-extract)의 zip을 가리킨다 —
+  받기 버튼은 GitHub 릴리스 `skills-2026-12-30`(quantity-check·msds-composition)·`skills-2026-12-26`(form6-fill·draft-check)·`skills-2026-12-22`(drawing-extract)의 zip을 가리킨다 —
   도구·스킬을 바꾸면 zip을 다시 올리고 안내서도 고친다. 스킬 릴리스는 `--latest=false`로 만든다(Latest는 앱 버전)
 - 버린 대안(서버 언어·호스팅): Python/TS 래퍼(Dart CLI를 subprocess로 — 느리고 런타임이 둘) / Cloudflare Workers(Dart 코드를 못 쓴다)
 - 버린 대안(파일 전달): 서버가 Drive에 올리기 — OAuth가 필요하고 Cowork의 Drive 커넥터가 대신한다
