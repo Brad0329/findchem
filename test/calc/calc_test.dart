@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:findchem/assist/conditions.dart';
 import 'package:findchem/calc/calc.dart';
+import 'package:findchem/calc/calc_definitions.dart';
 import 'package:findchem/mcp/mcp_handler.dart';
 import 'package:findchem/parser/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +44,12 @@ void main() {
   const leadAcetate = {'src': '별표2', 'no': 15}; // 만성 0.3, 생태 2.5, 저확산(빈 칸) 400/-
   const naoh = {'src': '별표2', 'no': 209}; // 급성 5% 20/250, 저확산 400/-
   const sicl4 = {'src': '별표3', 'no': 96}; // 10% 0.3/1.5
+  const acrylic3 = {'src': '별표3', 'no': 17}; // 25% 5/40
+  const acrylic2 = {'src': '별표2', 'no': 1178}; // 급성 5% 20/250, 생태 25% 5/40
+  const methanol3 = {'src': '별표3', 'no': 4}; // 85% 2/400
+  const toluene3 = {'src': '별표3', 'no': 28}; // 85% 2/400, 별표2 439호는 (삭제)
+  const cresol2 = {'src': '별표2', 'no': 392}; // CAS 4개, 급성 5% 8/40
+  const mCresol3 = {'src': '별표3', 'no': 27}; // 108-39-4, 5% 8/40
 
   test('표본 항목이 데이터와 맞다', () {
     Entry e(Map<String, Object> k) => ds.entries.firstWhere((x) => x.src.id == k['src'] && x.no == k['no']);
@@ -118,12 +125,41 @@ void main() {
       expect((f[1]['notes']! as List).single, contains('별표3 제49호'));
     });
 
-    test('별표3 함량기준 미만 → 함량미만 + 같은 CAS의 별표2 항목 안내', () {
-      final f = facilities(level([
+    test('별표3 함량기준 미만 → 같은 CAS의 별표2로 계산하고 그 사실을 note에(E1), 별표2 기준에도 미달이면 함량미만', () {
+      final r = level([
         {...chlorine3, 'content_pct': 10, 'quantity_ton': 1, 'basis': 'x'},
-      ]));
-      expect(f.single['status'], '함량미만');
-      expect((f.single['notes']! as List).single, contains('별표2 제1283호'));
+      ]);
+      final f = facilities(r).single;
+      expect(f['status'], 'included');
+      expect((f['table2']! as List).single, containsPair('no', 1283));
+      expect((f['notes']! as List).single, contains('별표2 제1283호'));
+      expect(substances(r).single['src'], '별표2');
+      expect(r['level'], '2군'); // 1 ≥ 0.4
+      expect(facilities(level([
+        {...chlorine3, 'content_pct': 0.5, 'quantity_ton': 1, 'basis': 'x'},
+      ])).single['status'], '함량미만');
+    });
+
+    test('CAS가 여럿인 항목(E6) — 별표3에 없는 CAS는 별표2, 있는 CAS는 별표3 안내, cas가 없으면 달라고 한다', () {
+      Map<String, Object?> cresol(Map<String, Object?> extra) =>
+          {...cresol2, 'content_pct': 100, 'phase': '액체', 'capacity_m3': 1, 'specific_gravity': 1.0, ...extra};
+      final input = [
+        cresol({'cas': '95-48-7'}),
+        cresol({}),
+        cresol({'cas': '108-39-4'}),
+        cresol({'cas': '7782-50-5'}),
+        cresol({'cas': 95487}),
+        cresol({'content_pct': 3}), // 별표3 기준 미만이면 표가 갈리지 않는다
+      ];
+      for (final (r, key) in [(level(input), 'status'), (scenario(input), 'verdict')]) {
+        final f = facilities(r);
+        expect(f[0][key], key == 'status' ? 'included' : '표준시설');
+        expect(f[1]['error'], allOf(contains('cas'), contains('108-39-4')));
+        expect(f[2]['error'], allOf(contains('일반기준 가'), contains('no: 27')));
+        expect(f[3]['error'], contains('7782-50-5'));
+        expect(f[4]['error'], contains('cas'));
+        expect(f[5][key], '함량미만');
+      }
     });
 
     test('설비 상한 — 넘으면 계산하지 않고 전체 건수와 상한을 알린다', () {
@@ -246,30 +282,82 @@ void main() {
       expect(f.every((x) => x['status'] == 'error'), true);
     });
 
-    test('별표 4 비고 3 나 — 저확산 판정 물질은 다른 물질과 함께면 결정에서 빠지고, 혼자면 그대로', () {
-      final mixed = level([
+    test('E2 — 저확산 물질을 빼지 않는다: 수산화나트륨 저확산 500톤 + 메틸알코올 99% 1톤 → 2군', () {
+      final r = level([
         {...naoh, 'content_pct': 25, 'quantity_ton': 500, 'basis': 'x', 'low_diffusion': true},
-        {...sicl4, 'content_pct': 100, 'capacity_m3': 0.1, 'specific_gravity': 1.5},
+        {...methanol3, 'content_pct': 99, 'quantity_ton': 1, 'basis': 'x'},
       ]);
-      final s = {for (final x in substances(mixed)) x['no']: x};
-      expect(s[209]!['level'], '2군');
-      expect(s[209]!['excluded_from_level'], contains('비고 3 나'));
-      expect(s[96]!['level'], '미해당');
-      expect(mixed['level'], '미해당');
+      expect({for (final s in substances(r)) s['no']: s['level']}, {209: '2군', 4: '미해당'});
+      expect(r['level'], '2군');
+      expect(substances(r).any((s) => s.containsKey('excluded_from_level')), false);
+      expect((r['rules']! as List).singleWhere((x) => '$x'.contains('저확산')), contains('전문가 답'));
+    });
 
-      // 다른 물질에 상위 규정수량이 없으면(디노셉 0.5% = 만성 40/- 행뿐) 비고 3 나의 조건이 아니다 — 저확산 물질이 남는다.
-      final noHigh = level([
-        {...leadAcetate, 'content_pct': 10, 'quantity_ton': 500, 'basis': 'x', 'low_diffusion': true},
-        {...dinoseb, 'content_pct': 0.5, 'quantity_ton': 10, 'basis': 'x'},
-      ]);
-      expect(substances(noHigh).every((s) => !s.containsKey('excluded_from_level')), true);
-      expect(noHigh['level'], '2군');
+    group('E1 — 표마다 따로 합한다', () {
+      for (final (name, low) in [('별표2', acrylic2), ('별표3', acrylic3)]) {
+        test('아크릴산 10% 18톤($name로 넣음) + 90% 3톤 → 별표2 21톤, 2군', () {
+          final r = level([
+            {...low, 'content_pct': 10, 'quantity_ton': 18, 'basis': 'x'},
+            {...acrylic3, 'content_pct': 90, 'quantity_ton': 3, 'basis': 'x'},
+          ]);
+          final s = {for (final x in substances(r)) x['src']: x};
+          expect(s['별표2']!['max_holding_ton'], 21.0);
+          expect(s['별표2']!['level'], '2군');
+          final rows = {for (final x in (s['별표2']!['rows']! as List).cast<Map>()) x['row']: x['total_ton']};
+          expect(rows, {0: 21.0, 1: 3.0}); // 급성 5%는 둘 다, 생태 25%는 90% 설비만
+          expect(s['별표3']!['max_holding_ton'], 3.0);
+          expect(s['별표3']!['level'], '미해당');
+          expect(r['level'], '2군');
+          expect((facilities(r)[1]['table2']! as List).single, {'no': 1178, 'rows_applied': [0, 1]});
+          expect((r['rules']! as List).singleWhere((x) => '$x'.contains('표마다')), contains('전문가 답'));
+        });
+      }
 
-      final alone = level([
-        {...naoh, 'content_pct': 25, 'quantity_ton': 500, 'basis': 'x', 'low_diffusion': true},
-      ]);
-      expect(alone['level'], '2군');
-      expect(substances(alone).single.containsKey('excluded_from_level'), false);
+      test('모두 별표3 함량기준 이상이면 별표2 합계를 내지 않는다. 별표2가 삭제된 톨루엔은 별표3만', () {
+        final r = level([
+          {...acrylic3, 'content_pct': 90, 'quantity_ton': 3, 'basis': 'x'},
+          {...toluene3, 'content_pct': 99, 'quantity_ton': 1, 'basis': 'x'},
+          {...toluene3, 'content_pct': 50, 'quantity_ton': 9, 'basis': 'x'},
+        ]);
+        expect(substances(r).map((s) => s['src']), ['별표3', '별표3']);
+        expect(facilities(r).any((f) => f.containsKey('table2')), false);
+        expect(facilities(r)[2]['status'], '함량미만');
+      });
+
+      test('염화수소 용액은 306호(기체)에, 질산 50%는 353호(>70%)에 더해지지 않는다', () {
+        final r = level([
+          {...hcl3, 'content_pct': 35, 'quantity_ton': 7, 'basis': 'x', 'ambient_liquid': true},
+          {...nitric3, 'content_pct': 50, 'quantity_ton': 4, 'basis': 'x'},
+        ]);
+        expect(substances(r).map((s) => (s['src'], s['no'])), [('별표3', 42), ('별표3', 46)]);
+        expect(r['level'], '미해당');
+      });
+
+      test('o-크레졸 5톤(별표2) + m-크레졸 5톤(별표3) → 392호 10톤, 2군', () {
+        final r = level([
+          {...cresol2, 'cas': '95-48-7', 'content_pct': 100, 'quantity_ton': 5, 'basis': 'x'},
+          {...mCresol3, 'content_pct': 100, 'quantity_ton': 5, 'basis': 'x'},
+        ]);
+        expect({for (final s in substances(r)) s['no']: s['max_holding_ton']}, {392: 10.0, 27: 5.0});
+        expect(r['level'], '2군');
+      });
+
+      test('번들 전수 — 더하는 짝에 용액ㆍ저확산 행이 없고, 별표2 하위ㆍ상위가 별표3보다 작지 않다', () {
+        var pairs = 0;
+        for (final e in ds.entries.where((e) => e.src == Source.byeolpyo3 && !e.deleted)) {
+          final low3 = [for (final r in e.rows) ?quantityOf(r.low)].reduce((a, b) => a < b ? a : b);
+          final high3 = [for (final r in e.rows) ?quantityOf(r.high)].reduce((a, b) => a < b ? a : b);
+          for (final x in table2CompanionsOf(ds, e)) {
+            pairs++;
+            for (final r in x.rows) {
+              expect(isSolutionRow(x, r) || isLowDiffusionRow(r), false, reason: '${e.no} ${x.no}');
+              expect(quantityOf(r.low) ?? double.infinity, greaterThanOrEqualTo(low3), reason: '${e.no} ${x.no}');
+              expect(quantityOf(r.high) ?? double.infinity, greaterThanOrEqualTo(high3), reason: '${e.no} ${x.no}');
+            }
+          }
+        }
+        expect(pairs, 40); // 함량기준이 더 낮은 38 + CAS가 더 많은 2(392ㆍ468호. 805호는 38에 들어 있다)
+      });
     });
 
     test('사업장 작성수준 = 물질 판정 중 가장 높은 것', () {
@@ -293,19 +381,30 @@ void main() {
       expect(a['verdict'], '표준시설');
       expect(f1({...sicl4, 'content_pct': 100, 'phase': '액체', 'quantity_kg': 399.9, 'basis': 'x'})['verdict'], '소량시설');
       expect(
-          f1({...naoh, 'content_pct': 25, 'phase': '액체', 'capacity_m3': 30.0, 'specific_gravity': 1.37, 'low_diffusion': false})[
+          f1({...naoh, 'content_pct': 25, 'phase': '액체', 'capacity_m3': 30.0, 'specific_gravity': 1.37})[
               'amount_kg'],
           41100.0);
     });
 
-    test('저확산 행이 있는 물질에 low_diffusion이 없으면 selection_required(미대상을 조용히 놓치지 않는다)', () {
+    test('저확산 행이 있는 물질은 phase로 정한다(E3) — 액체ㆍ고체 미대상, 기체 일반 판정, 액화가스는 물어본다', () {
+      Map<String, Object?> f(String phase, [Map<String, Object?> extra = const {}]) =>
+          {...naoh, 'content_pct': 25, 'phase': phase, 'quantity_kg': 5000, 'basis': 'x', ...extra};
       final r = scenario([
-        {...naoh, 'content_pct': 25, 'phase': '액체', 'capacity_m3': 30.0, 'specific_gravity': 1.37},
+        f('액체'),
+        f('고체'),
+        f('기체'),
+        f('액화가스'),
+        f('액체', {'low_diffusion': false}),
+        f('기체', {'low_diffusion': true}),
+        f('액체', {'content_pct': 3}),
+        f('액화가스', {'low_diffusion': true}),
       ]);
       expect(r['status'], 'incomplete');
-      final f = facilities(r).single;
-      expect(f['verdict'], 'selection_required');
-      expect((f['selection']! as Map)['field'], 'low_diffusion');
+      final out = facilities(r);
+      expect(out.map((x) => x['verdict']), ['미대상', '미대상', '표준시설', 'selection_required', 'error', 'error', '함량미만', '미대상']);
+      expect(out[0]['reason'], allOf(contains('제23조'), contains('전문가 답')));
+      expect((out[3]['selection']! as Map)['field'], 'low_diffusion');
+      expect(out[4]['error'], contains('phase'));
     });
 
     test('성상별 규정수량 — 고체 2000, 기체 1ㆍ2 = 5, 3 = 100, 없음ㆍ4 = 100(비고 3), 액화가스는 기체(비고 4)', () {
@@ -357,6 +456,22 @@ void main() {
       expect(facilities(r).map((f) => f['verdict']), ['error', 'error', 'error', '표준시설']);
       expect((r['issues']! as List), hasLength(3));
     });
+  });
+
+  test('도구 설명에 전문가 답으로 정한 입력 규칙이 있다(E3ㆍE4ㆍE5)', () {
+    final defs = {for (final d in calcToolDefinitions()) d['name']: d};
+    for (final name in ['calc_writing_level', 'screen_preliminary_scenarios']) {
+      final schema = defs[name]!['input_schema']! as Map;
+      final props = (((schema['properties'] as Map)['facilities'] as Map)['items'] as Map)['properties'] as Map;
+      String d(String k) => (props[k] as Map)['description'] as String;
+      expect(d('specific_gravity'), allOf(contains('MSDS 9번'), contains('큰 값'), contains('전문가 답')));
+      expect(d('low_diffusion'), allOf(contains('액체'), contains('고체'), contains('전문가 답')));
+      expect(props, contains('cas'));
+    }
+    final level = defs['calc_writing_level']!['description']! as String;
+    expect(level, allOf(contains('튜브 트레일러'), contains('고압가스 안전관리법'), contains('전문가 답')));
+    expect(level, isNot(contains('excluded_from_level')));
+    expect(level, contains('table2'));
   });
 
   group('MCP', () {

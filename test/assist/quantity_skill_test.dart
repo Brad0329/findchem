@@ -39,6 +39,14 @@ void main() {
     expect(words.difference(served).difference({'partial_only', 'selection_required'}), isEmpty);
   });
 
+  test('전문가 답으로 정한 규칙이 전문가 답이라고 적혀 있다(A-006 결정 3ㆍ4)', () {
+    final own = text.substring(e);
+    expect(own, isNot(contains('전문가 확인 전')));
+    for (final key in ['별표 2로 본', '저확산 행으로 답', 'MSDS 9번']) {
+      expect(own.split('\n').where((l) => l.contains(key) && l.contains('전문가 답')), isNotEmpty, reason: key);
+    }
+  });
+
   test('머리말 칸은 name·description뿐이고 name은 폴더 이름이다', () {
     final lines = text.split('\n');
     expect(lines.first, '---');

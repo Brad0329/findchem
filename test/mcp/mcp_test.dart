@@ -70,9 +70,9 @@ void main() {
       }
     });
 
-    test('도구 8개의 이름·설명·입력이 2026-12-26 배포본(0.10.0-a005)과 같다', () {
+    test('도구 8개의 이름·설명·입력이 0.13.0-a006(2026-12-30)과 같다', () {
       // 값이 달라졌으면 도구 설명을 바꾼 것이다. 일부러 바꿨다면 전문가가 커넥터를 재연결해야 하는지 보고 값을 고친다.
-      expect(_fnv1a64(jsonEncode(mcpToolDefinitions())), 'e4f80efcc3822828');
+      expect(_fnv1a64(jsonEncode(mcpToolDefinitions())), 'fcbd60a00bba2eb4');
     });
 
     test('tools/call search_chemical 50-00-0 — 앱과 같은 응답 JSON', () {

@@ -4,7 +4,8 @@
 /// 물질을 `src`+`no`로 받아 번들 데이터에서 읽는다(지어낸 수량 차단). 결정과 근거: REQUIREMENTS_AGENT A-004.
 ///
 /// - 원문이 기계적으로 정하는 것만 코드가 정한다(유해성 구분 행의 함량기준 비교, 별표3 질산의 함량 구간).
-///   원문이 성상 판단에 맡긴 것(용액ㆍ* 행, 저확산 행)은 호출자가 값으로 정하고, 없으면 `selection_required`.
+///   원문이 성상 판단에 맡긴 것(용액ㆍ* 행, 저확산 행)은 호출자가 값으로 정하고, 없으면 `selection_required`
+///   (예비시나리오의 저확산 행은 `phase`로 정해진다 — 액화가스만 묻는다).
 /// - 예외를 밖으로 던지지 않는다 — 설비마다 오류 사유를 돌려주고, 하나라도 있으면 판정 전체가 `incomplete`.
 /// - Flutter를 import하지 않는다(원격 MCP 서버가 `dart compile exe`로 돈다).
 library;
@@ -14,6 +15,9 @@ import '../parser/models.dart';
 
 /// 작성 규정 고시(계산 규칙의 원천). 규정수량 고시는 `lib/assist/rules.dart`의 `notice`.
 const planNotice = '화학물질안전원고시 「화학사고예방관리계획서 작성 등에 관한 규정」 제2026-19호(2026-10-01 시행)';
+
+/// 근거가 고시 조문이 아니라 전문가 답인 해석에 붙이는 표시(A-004 '전문가 답 반영').
+const expertBasis = '전문가 답 2026-12-28에 따른 해석';
 
 /// 한 번에 받는 설비 상한. 넘으면 계산하지 않고 전체 건수를 돌려준다(조용한 절단 금지).
 const calcFacilityCap = 500;
@@ -148,27 +152,33 @@ Object _entryOf(Dataset ds, _Input f) {
 
 String _id(Entry e) => '${e.src.id} 제${e.no}호';
 
+/// 선택 입력 `cas`(E6 — CAS가 여럿인 항목에서 표를 가른다). 실패면 사유(String), 없으면 cas = null.
+({String? cas, String? error}) _casOf(Entry e, _Input f) {
+  if (!f.has('cas')) return (cas: null, error: null);
+  final cas = f.str('cas');
+  if (cas == null) return (cas: null, error: 'cas는 문자열이어야 합니다');
+  if (!e.cas.contains(cas)) return (cas: null, error: 'cas $cas는 ${_id(e)}의 CAS(${e.cas.join(', ')})가 아닙니다');
+  return (cas: cas, error: null);
+}
+
 /// 별표 2 일반기준 가 — 별표2 항목인데 같은 CAS가 별표3에 있으면.
 /// 함량이 별표3 기준 이상이면 오류 사유, 미만이면 note, 별표3이 없으면 null.
-({String? error, String? note}) _ruleGa(Dataset ds, Entry e, double content) {
-  if (e.src == Source.byeolpyo3) {
-    final low = lowestThresholdOf(e);
-    if (low != null && !low.met(content)) {
-      final b2 = ds.entries.where((x) => x.src == Source.byeolpyo2 && !x.deleted && x.cas.any(e.cas.contains));
-      if (b2.isNotEmpty) {
-        return (
-          error: null,
-          note: '함량이 ${_id(e)}의 함량기준(${low.raw}%) 미만이다 — 같은 CAS가 ${b2.map(_id).join(', ')}에 있으니 '
-              '그 항목으로 다시 계산해야 할 수 있다',
-        );
-      }
-    }
-    return (error: null, note: null);
-  }
+/// 항목의 CAS 중 일부만 별표3에 있으면 [cas]로 가른다 — 없으면 달라고 한다(E6).
+({String? error, String? note}) _ruleGa(Dataset ds, Entry e, double content, String? cas) {
+  if (e.src == Source.byeolpyo3) return (error: null, note: null);
   for (final x in ds.entries) {
     if (x.src != Source.byeolpyo3 || !x.cas.any(e.cas.contains)) continue;
+    if (cas != null && !x.cas.contains(cas)) continue;
     final low = lowestThresholdOf(x);
     if (low == null || low.met(content)) {
+      final only2 = e.cas.where((c) => !x.cas.contains(c)).toList();
+      if (cas == null && only2.isNotEmpty) {
+        final both = e.cas.where(x.cas.contains).join(', ');
+        return (
+          error: '${_id(e)}는 CAS에 따라 적용할 표가 갈립니다 — cas를 함께 주세요($both이면 ${_id(x)}, ${only2.join(', ')}이면 ${_id(e)})',
+          note: null,
+        );
+      }
       return (error: '별표 2 일반기준 가 — 사고대비물질이므로 ${_id(x)}를 적용해야 합니다(src: 별표3, no: ${x.no})', note: null);
     }
     return (
@@ -178,6 +188,32 @@ String _id(Entry e) => '${e.src.id} 제${e.no}호';
   }
   return (error: null, note: null);
 }
+
+/// 별표3 항목인데 함량이 그 기준에 못 미치면 같은 CAS의 별표2 항목 안내(예비시나리오 — 거기는 합산이 없어 다시 부르게 한다).
+String? _table2Hint(Dataset ds, Entry e, double content) {
+  final low = lowestThresholdOf(e);
+  if (e.src != Source.byeolpyo3 || low == null || low.met(content)) return null;
+  final b2 = ds.entries.where((x) => x.src == Source.byeolpyo2 && !x.deleted && x.cas.any(e.cas.contains));
+  if (b2.isEmpty) return null;
+  return '함량이 ${_id(e)}의 함량기준(${low.raw}%) 미만이다 — 같은 CAS가 ${b2.map(_id).join(', ')}에 있으니 '
+      '그 항목으로 다시 계산해야 할 수 있다';
+}
+
+/// 별표3 항목 [e]의 양을 함께 더할 별표 2 항목(E1 — 표마다 따로 합한다).
+///
+/// 별표 3에 안 들어가는 양이 별표 2에는 들어갈 수 있는 짝만이다: 함량기준이 더 낮거나, 별표 3에 없는 CAS를 가진 항목.
+/// 나머지는 더해도 판정이 같고, 염화수소(306ㆍ307호)ㆍ질산(353ㆍ354호)은 성상ㆍ농도가 다른 항목에 잘못 더해진다.
+List<Entry> table2CompanionsOf(Dataset ds, Entry e) {
+  final low3 = lowestThresholdOf(e);
+  return [
+    for (final x in ds.entries)
+      if (x.src == Source.byeolpyo2 && !x.deleted && x.cas.any(e.cas.contains))
+        if (_lowerThan(lowestThresholdOf(x), low3) || x.cas.any((c) => !e.cas.contains(c))) x,
+  ];
+}
+
+/// [a]가 [b]보다 낮은 함량기준인가. 숫자 기준이 없으면(null) 모든 함량에 적용되는 것으로 본다.
+bool _lowerThan(Threshold? a, Threshold? b) => b != null && (a == null || a.pct < b.pct);
 
 /// 함량(%) 검증. 실패면 사유.
 Object _content(_Input f) {
@@ -242,7 +278,8 @@ Map<String, Object?> _choices(Entry e, String field, String why) => {
         exclusive: false,
         error: null,
         selection: _choices(e, 'low_diffusion',
-            '취급 과정에서 성상이 액체나 고체이면 저확산 행을 그 물질의 규정수량으로 한다(별표 2 일반기준 다) — 적용 여부를 정해 다시 부를 것'),
+            '취급 과정에서 성상이 액체나 고체이면 저확산 행을 그 물질의 규정수량으로 한다(별표 2 일반기준 다). '
+                '액체ㆍ고체이면 다른 조건 없이 항상 true다($expertBasis) — 취급 성상을 확인해 다시 부를 것'),
       );
     }
     if (ld) return (rows: lowDiff, exclusive: true, selection: null, error: null);
@@ -329,6 +366,19 @@ CalcOutcome calcWritingLevel(Dataset ds, Map<String, Object?> args) {
   final perRow = <Entry, Map<int, List<({int index, double ton})>>>{};
   final perEntryTotal = <Entry, double>{};
   final notesByEntry = <Entry, Set<String>>{};
+  // 별표3으로 센 설비 중 별표2 합계에도 들어가는 것(E1). 별표2에만 들어간 양이 있을 때만 합친다.
+  final alsoTable2 = <Entry, List<({Map<String, Object?> out, int index, double ton, List<int> rows})>>{};
+
+  void addTo(Entry e, int index, double ton, List<int> applied) {
+    final rows = perRow.putIfAbsent(e, () => {});
+    for (final i in applied) {
+      rows.putIfAbsent(i, () => []).add((index: index, ton: ton));
+    }
+    perEntryTotal[e] = _r((perEntryTotal[e] ?? 0) + ton);
+  }
+
+  void markTable2(Map<String, Object?> out, Entry x, List<int> applied) =>
+      ((out['table2'] ??= <Map<String, Object?>>[]) as List).add({'no': x.no, 'rows_applied': applied});
 
   for (final f in inputs) {
     final out = <String, Object?>{
@@ -359,7 +409,13 @@ CalcOutcome calcWritingLevel(Dataset ds, Map<String, Object?> args) {
     }
     final content = c as double;
     out['content_pct'] = content;
-    final ga = _ruleGa(ds, entry, content);
+    final cas = _casOf(entry, f);
+    if (cas.error != null) {
+      fail(cas.error!);
+      continue;
+    }
+    if (cas.cas != null) out['cas'] = cas.cas;
+    final ga = _ruleGa(ds, entry, content, cas.cas);
     if (ga.error != null) {
       fail(ga.error!);
       continue;
@@ -387,26 +443,47 @@ CalcOutcome calcWritingLevel(Dataset ds, Map<String, Object?> args) {
     }
     final ap = _apply(entry, cand.rows, cand.exclusive, content);
     final notes = [?ga.note, ...ap.notes];
+    var onlyTable2 = false;
+    if (entry.src == Source.byeolpyo3) {
+      for (final x in table2CompanionsOf(ds, entry)) {
+        // 짝에는 용액ㆍ저확산 행이 없어 성상을 고를 일이 없다(전수 테스트) — 모든 행을 함량으로만 본다.
+        final x2 = _apply(x, [for (var i = 0; i < x.rows.length; i++) i], false, content);
+        if (x2.applied.isEmpty) continue;
+        if (ap.applied.isEmpty) {
+          onlyTable2 = true;
+          addTo(x, f.index, a.value, x2.applied);
+          markTable2(out, x, x2.applied);
+          notes.add('함량이 ${_id(entry)}의 함량기준 미만이라 같은 CAS의 ${_id(x)}로만 계산했다');
+        } else {
+          alsoTable2.putIfAbsent(x, () => []).add((out: out, index: f.index, ton: a.value, rows: x2.applied));
+        }
+      }
+    }
     if (notes.isNotEmpty) out['notes'] = notes;
     if (ap.belowContent.isNotEmpty) out['below_content_rows'] = ap.belowContent;
     if (ap.applied.isEmpty) {
-      out['status'] = '함량미만';
+      out['status'] = onlyTable2 ? 'included' : '함량미만';
       continue;
     }
     out['status'] = 'included';
     out['rows_applied'] = ap.applied;
-    final rows = perRow.putIfAbsent(entry, () => {});
-    for (final i in ap.applied) {
-      rows.putIfAbsent(i, () => []).add((index: f.index, ton: a.value));
-    }
-    perEntryTotal[entry] = _r((perEntryTotal[entry] ?? 0) + a.value);
+    addTo(entry, f.index, a.value, ap.applied);
     notesByEntry.putIfAbsent(entry, () => {}).addAll(notes);
+  }
+
+  // 별표3으로 센 양을 같은 CAS의 별표2 합계에도 넣는다(E1). 별표2에만 들어간 양이 없으면 합계가 별표3과 같고
+  // 규정수량이 별표3보다 작지 않아(전수 테스트) 판정이 달라지지 않으므로 내지 않는다.
+  for (final MapEntry(key: x, value: list) in alsoTable2.entries) {
+    if (!perRow.containsKey(x)) continue;
+    for (final v in list) {
+      addTo(x, v.index, v.ton, v.rows);
+      markTable2(v.out, x, v.rows);
+    }
   }
 
   // 물질별 판정 — 행마다 그 행에 들어간 양을 합해 비교하고, 가장 높은 판정이 물질의 판정.
   final substances = <Map<String, Object?>>[];
   final levels = <Entry, Level>{};
-  final viaLowDiffusion = <Entry>{};
   for (final MapEntry(key: e, value: rows) in perRow.entries) {
     var best = Level.none;
     int? decisive;
@@ -431,7 +508,6 @@ CalcOutcome calcWritingLevel(Dataset ds, Map<String, Object?> args) {
       }
     }
     levels[e] = best;
-    if (_isLowDiffusion(e.rows[decisive!])) viaLowDiffusion.add(e);
     substances.add({
       'src': e.src.id,
       'no': e.no,
@@ -440,35 +516,18 @@ CalcOutcome calcWritingLevel(Dataset ds, Map<String, Object?> args) {
       'max_holding_ton': perEntryTotal[e],
       'rows': rowOut,
       'decisive_row': decisive,
-      'low': e.rows[decisive].low,
+      'low': e.rows[decisive!].low,
       'high': e.rows[decisive].high,
       'level': best.label,
     });
-  }
-
-  // 규정수량 고시 별표 4 비고 3 나 — 저확산으로 판정한 물질은 다른 유해화학물질과 같이 취급하면 결정에서 뺀다.
-  // 조건은 "상위 규정수량이 규정되어 있는 물질"과 같이 취급할 때 — 다른 물질이 있어도 평가된 행에 상위가 없으면 저확산 물질을 남긴다.
-  final others = levels.keys.where((e) => !viaLowDiffusion.contains(e)).toList();
-  final othersHaveHigh = others.any((e) => perRow[e]!.keys.any((i) => quantityOf(e.rows[i].high) != null));
-  final deciding = <Entry>[...others];
-  if (othersHaveHigh) {
-    for (final s in substances) {
-      final e = levels.keys.firstWhere((x) => x.src.id == s['src'] && x.no == s['no']);
-      if (viaLowDiffusion.contains(e)) {
-        s['excluded_from_level'] = '규정수량 고시 별표 4 비고 3 나 — 저확산 구분 물질과 다른 유해화학물질을 같이 취급하면 '
-            '상위 규정수량이 있는 물질로 산정한다';
-      }
-    }
-  } else {
-    deciding.addAll(viaLowDiffusion);
   }
 
   final complete = issues.isEmpty;
   Level? site;
   if (complete) {
     site = Level.none;
-    for (final e in deciding) {
-      if (levels[e]!.index > site!.index) site = levels[e];
+    for (final lv in levels.values) {
+      if (lv.index > site!.index) site = lv;
     }
   }
   return CalcOutcome({
@@ -485,6 +544,10 @@ CalcOutcome calcWritingLevel(Dataset ds, Map<String, Object?> args) {
       '작성 규정 제2조11(최대보유량 = 모든 시설의 어느 순간 최대 체류량의 합, 탱크로리 제외)ㆍ12의1(1군)ㆍ12의2(2군), 제4조, 별표 1',
       '취급량 = 설계용량 × 비중(혼합물도 전체 양 — 규정수량 고시 별표 4 비고 2 나, 작성 규정 별표 1 제3호). 함량은 함량기준 비교에만 쓴다',
       '유해성 구분 행은 행마다 함량기준을 넘는 설비 양을 합해 그 행의 하위ㆍ상위와 비교 — 가장 높은 판정이 물질의 판정(규정수량 고시 별표 1 비고 2)',
+      '같은 CAS가 별표 2ㆍ3에 모두 있으면 표마다 따로 합한다 — 별표 3 함량기준 이상인 양도 별표 2 합계에 넣는다($expertBasis). '
+          '모든 양이 별표 3에 들어갔으면 별표 2로 합해도 판정이 같아 따로 내지 않는다',
+      '저확산 물질도 다른 물질과 함께 작성수준 결정에 넣는다($expertBasis — 규정수량 고시 별표 4 비고 3 나목의 글자는 '
+          '"상위 규정수량이 규정되어 있는 물질로 최대보유량을 산정한다"이다)',
       '경계는 이상(≥). 수량 원문의 *는 별표 3 일반기준 가의 표시',
     ],
     'notice': planNotice,
@@ -548,12 +611,18 @@ CalcOutcome screenPreliminaryScenarios(Dataset ds, Map<String, Object?> args) {
     }
     final content = c as double;
     out['content_pct'] = content;
-    final ga = _ruleGa(ds, entry, content);
+    final cas = _casOf(entry, f);
+    if (cas.error != null) {
+      fail(cas.error!);
+      continue;
+    }
+    if (cas.cas != null) out['cas'] = cas.cas;
+    final ga = _ruleGa(ds, entry, content, cas.cas);
     if (ga.error != null) {
       fail(ga.error!);
       continue;
     }
-    if (ga.note != null) out['notes'] = [ga.note];
+    if (ga.note ?? _table2Hint(ds, entry, content) case final note?) out['notes'] = [note];
     final phase = f.str('phase');
     if (phase == null || !_phases.contains(phase)) {
       fail('phase는 운전조건의 성상 ${_phases.join('/')} 중 하나여야 합니다(별표 2 비고 1 — 상온ㆍ상압이 아니라 운전조건)');
@@ -570,15 +639,24 @@ CalcOutcome screenPreliminaryScenarios(Dataset ds, Map<String, Object?> args) {
       fail('acute_toxicity_category는 기체ㆍ액화가스에만 씁니다');
       continue;
     }
-    final ld = f.flag('low_diffusion');
-    if (f.has('low_diffusion') && ld == null) {
+    final given = f.flag('low_diffusion');
+    if (f.has('low_diffusion') && given == null) {
       fail('low_diffusion은 true/false');
       continue;
     }
-    if (ld == true && !entry.rows.any(_isLowDiffusion)) {
+    final hasLowDiffusion = entry.rows.any(_isLowDiffusion);
+    if (given == true && !hasLowDiffusion) {
       fail('${_id(entry)}에는 저확산 행이 없어 low_diffusion: true를 쓸 수 없습니다');
       continue;
     }
+    // 취급 성상이 액체ㆍ고체이면 항상 저확산 행이다(E3) — phase로 정해지고, 액화가스만 호출자에게 묻는다.
+    final byPhase = switch (phase) { '고체' || '액체' => true, '기체' => false, _ => null };
+    if (hasLowDiffusion && byPhase != null && given != null && given != byPhase) {
+      fail('low_diffusion: $given은 phase $phase와 맞지 않습니다 — 취급 성상이 액체ㆍ고체이면 항상 저확산 행을 쓴다($expertBasis). '
+          'low_diffusion을 빼고 phase를 확인하세요');
+      continue;
+    }
+    final ld = hasLowDiffusion ? given ?? byPhase : false;
 
     final amount = _amount(f, direct: 'quantity_kg', scale: 1000, unit: 'kg');
     if (amount is String) {
@@ -591,23 +669,25 @@ CalcOutcome screenPreliminaryScenarios(Dataset ds, Map<String, Object?> args) {
     out['formula'] = formula;
     if (f.str('basis') case final b? when b.isNotEmpty) out['basis'] = b;
 
-    // 저확산 행이 있는 물질은 미대상 여부를 호출자가 정해야 한다 — 빠뜨리면 미대상을 조용히 놓친다(작성수준 도구와 같은 규칙).
-    if (ld == null && entry.rows.any(_isLowDiffusion)) {
-      out['verdict'] = 'selection_required';
-      out['selection'] = _choices(entry, 'low_diffusion',
-          '취급 과정 성상이 액체ㆍ고체라 저확산 행을 적용하면 그 설비는 예비시나리오 대상에서 빠진다(제23조① 단서) — 적용 여부를 정해 다시 부를 것');
-      issues.add('facilities[${f.index}]: ${_id(entry)} 행 선택 필요(low_diffusion)');
-      continue;
-    }
-    if (ld == true) {
-      out['verdict'] = '미대상';
-      out['reason'] = '저확산물질 취급 설비는 예비시나리오 대상 설비로 선정하지 않는다(제23조① 단서)';
-      continue;
-    }
     final low = lowestThresholdOf(entry);
     if (low != null && !low.met(content)) {
       out['verdict'] = '함량미만';
       out['reason'] = '함량 $content%가 ${_id(entry)}의 가장 낮은 함량기준(${low.raw}%) 미만';
+      continue;
+    }
+    // 성상으로 정해지지 않으면 호출자가 정해야 한다 — 빠뜨리면 미대상을 조용히 놓친다(작성수준 도구와 같은 규칙).
+    if (ld == null) {
+      out['verdict'] = 'selection_required';
+      out['selection'] = _choices(entry, 'low_diffusion',
+          '취급 과정 성상이 액체ㆍ고체라 저확산 행을 적용하면 그 설비는 예비시나리오 대상에서 빠진다(제23조① 단서) — '
+              '액화가스는 성상만으로 정하지 않으니 적용 여부를 정해 다시 부를 것');
+      issues.add('facilities[${f.index}]: ${_id(entry)} 행 선택 필요(low_diffusion)');
+      continue;
+    }
+    if (ld) {
+      out['verdict'] = '미대상';
+      out['reason'] = '저확산물질 취급 설비는 예비시나리오 대상 설비로 선정하지 않는다(제23조① 단서). '
+          '${given == null ? '취급 성상이 $phase라 저확산 행을 적용했다($expertBasis)' : 'low_diffusion: true로 저확산 행을 적용했다'}';
       continue;
     }
     final t = _scenarioThreshold(phase, tox);
